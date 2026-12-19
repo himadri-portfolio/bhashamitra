@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Dashboard | ভাষা মিত্র</title>
+  <meta name="author" content="Himadri Biswas" />
+  <!-- Keep this admin page out of search engines -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+
+  <!-- Basic hardening (inline script/style আছে, তাই 'unsafe-inline' রাখা হয়েছে) -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    base-uri 'self';
+    form-action 'self';
+    frame-ancestors 'none';
+    img-src 'self' data: https:;
+    style-src 'self' 'unsafe-inline';
+    script-src 'self' 'unsafe-inline';
+    connect-src 'self' https:;
+  ">
+
+  <link rel="icon" type="image/png" href="/assets/icon-32.png" />
+
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --bg2: #eef2f7;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e5e7eb;
+      --shadow: 0 12px 28px rgba(15, 23, 42, .08);
+      --radius: 16px;
+
+      --emerald: #059669;
+      --emerald2: #047857;
+
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --info: #2563eb;
+
+      --focus: 0 0 0 4px rgba(5, 150, 105, .18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans Bengali", "Noto Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 520px at 20% -10%, rgba(5, 150, 105, .12), transparent 55%),
+        radial-gradient(900px 520px at 90% 0%, rgba(16, 185, 129, .08), transparent 55%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+    }
+
+    a {
+      color: var(--emerald2);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Top Navigation */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, .90);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(229, 231, 235, .9);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 14px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--emerald);
+      color: white;
+      box-shadow: 0 10px 18px rgba(5, 150, 105, .18);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: .2px;
+      user-select: none;
+    }
+
+    .brand .title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand .title b {
+      font-size: 15px;
+      color: #064e3b;
+      letter-spacing: .2px;
+    }
+
+    .brand .title span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      padding: 8px 10px;
+      border-radius: 10px;
+      transition: background .15s ease, color .15s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(5, 150, 105, .08);
+      color: var(--emerald2);
+      text-decoration: none;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #0f172a;
+      font-size: 12px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, .06);
+    }
+
+    .pill code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 8px;
+      border-radius: 999px;
+      color: #0f172a;
+    }
+
+    /* Page layout */
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 86px 14px 44px;
+      /* for fixed nav */
+    }
+
+    /* Default authenticated layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Unauthenticated: center login card */
+    .shell.unauth {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      align-items: start;
+    }
+
+    .shell.unauth #leftCard {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(5, 150, 105, .06), rgba(255, 255, 255, 0));
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 13px;
+      color: #064e3b;
+      letter-spacing: .2px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input:not([type="checkbox"]),
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      font-size: 14px;
+      background: #fff;
+      color: #0f172a;
+    }
+
+    input[type="checkbox"] {
+      cursor: pointer;
+      accent-color: var(--emerald);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: rgba(5, 150, 105, .55);
+      box-shadow: var(--focus);
+    }
+
+    input::placeholder {
+      color: rgba(100, 116, 139, .85);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .row>* {
+      flex: 1 1 auto;
+    }
+
+    .inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .check input {
+      width: auto;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      transition: transform .05s ease, opacity .15s ease, background .15s ease;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--emerald), var(--emerald2));
+      color: #fff;
+      box-shadow: 0 12px 22px rgba(5, 150, 105, .20);
+    }
+
+    .btn.ghost {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: #0f172a;
+    }
+
+    .btn.danger {
+      background: rgba(239, 68, 68, .12);
+      border: 1px solid rgba(239, 68, 68, .25);
+      color: #991b1b;
+    }
+
+    .btn.warn {
+      background: rgba(245, 158, 11, .14);
+      border: 1px solid rgba(245, 158, 11, .25);
+      color: #7c2d12;
+    }
+
+    .btn.small {
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    /* Tabs (left) */
+    .tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .tab {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #0f172a;
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background .15s ease, border-color .15s ease;
+    }
+
+    .tab:hover {
+      background: rgba(5, 150, 105, .06);
+      border-color: rgba(5, 150, 105, .25);
+    }
+
+    .tab.active {
+      background: rgba(5, 150, 105, .10);
+      border-color: rgba(5, 150, 105, .35);
+      font-weight: 800;
+      color: #064e3b;
+    }
+
+    .tab .meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Main toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(5, 150, 105, .06), rgba(255, 255, 255, 0));
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      color: #0f172a;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+      background: #22c55e;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, .14);
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 10px;
+      line-height: 1.55;
+    }
+
+    /* KPIs */
+    .kpi {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .kpi .box {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, .06);
+      min-width: 140px;
+    }
+
+    .kpi .box b {
+      color: var(--text);
+      font-size: 14px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 14px;
+      overflow: hidden;
+      min-width: 760px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 12px;
+      color: #334155;
+      background: #f8fafc;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #eef2f7;
+      font-size: 13px;
+      color: #0f172a;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: rgba(5, 150, 105, .05);
+    }
+
+    .email {
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      width: min(420px, calc(100vw - 28px));
+      border-radius: 14px;
+      padding: 12px 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, .96);
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 9999;
+      backdrop-filter: blur(10px);
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .toast .title {
+      font-weight: 900;
+      margin: 0 0 2px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    .toast .desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .toast.success {
+      border-color: rgba(34, 197, 94, .35);
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, .35);
+    }
+
+    .toast.info {
+      border-color: rgba(37, 99, 235, .25);
+    }
+
+    .toast.warn {
+      border-color: rgba(245, 158, 11, .35);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(5, 150, 105, .25);
+      border-top-color: rgba(5, 150, 105, .95);
+      animation: spin .9s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .footer {
+      margin-top: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+
+    .badge-pro {
+      background: rgba(5, 150, 105, .12);
+      color: var(--emerald2);
+      border: 1px solid rgba(5, 150, 105, .25);
+    }
+
+    .badge-free {
+      background: rgba(100, 116, 139, .1);
+      color: var(--muted);
+      border: 1px solid rgba(100, 116, 139, .2);
+    }
+
+    .lic-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .lic-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .lic-dot.revoked {
+      background: var(--danger);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">ভ</div>
+        <div class="title">
+          <b>ভাষা মিত্র — Admin Dashboard</b>
+          <span>Secure admin actions (Bearer token / ADMIN_API_KEY)</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <span class="pill">Site: <code>bhashamitra.top</code></span>
+        <a class="nav-link" href="https://bhashamitra.top/support.html" target="_blank" rel="noopener">Support</a>
+        <button class="btn ghost" id="btnLogout" style="display:none;">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="shell unauth" id="shell">
+      <!-- LEFT / LOGIN -->
+      <div class="card" id="leftCard">
+        <div class="card-header">
+          <h2>Admin Access</h2>
+          <span class="muted">Server-only</span>
+        </div>
+
+        <div class="card-body" id="loginCard">
+          <div class="field">
+            <label for="adminKey">ADMIN_API_KEY</label>
+            <input id="adminKey" type="password" placeholder="Paste ADMIN_API_KEY (without quotes)"
+              autocomplete="off" />
+            <div class="help">
+              “Login” চাপলে আপনার key যাচাই (verify) করে তারপর ড্যাশবোর্ড খুলবে।
+            </div>
+          </div>
+
+          <details>
+            <summary>Advanced settings</summary>
+            <div class="adv">
+              <label for="apiBase">API Base URL</label>
+              <input id="apiBase" type="text" value="https://bhashamitra.top/php-backend" />
+              <div class="help">সাধারণত পরিবর্তন করার প্রয়োজন নেই।</div>
+            </div>
+          </details>
+
+          <div class="inline" style="margin-top:12px; margin-bottom:12px;">
+            <label class="check" style="margin:0;">
+              <input type="checkbox" id="showKey" />
+              Key দেখান
+            </label>
+
+            <label class="check" style="margin:0;">
+              <input type="checkbox" id="rememberKey" />
+              মনে রাখুন (localStorage)
+            </label>
+          </div>
+
+          <div class="row" style="gap:10px;">
+            <button class="btn primary" id="btnLogin" style="width:100%;">
+              <span id="loginSpin" style="display:none;" class="spinner"></span>
+              Login
+            </button>
+          </div>
+
+          <div class="help" style="margin-top:12px;">
+            Header: <code>Authorization: Bearer &lt;ADMIN_API_KEY&gt;</code><br />
+            Endpoints: <code>admin_users.php</code>, <code>admin_reset.php</code>
+          </div>
+
+          <div class="help" style="margin-top:10px;">
+            Security: public কম্পিউটারে “মনে রাখুন” ব্যবহার করবেন না।
+          </div>
+        </div>
+
+        <div class="tabs" id="navTabs" style="display:none;">
+          <button class="tab active" data-tab="users">
+            <span>Users</span>
+            <span class="meta" id="usersCount">—</span>
+          </button>
+          <button class="tab" data-tab="licenses">
+            <span>Licenses</span>
+            <span class="meta" id="licCount">—</span>
+          </button>
+          <button class="tab" data-tab="reset">
+            <span>Reset Password</span>
+            <span class="meta">Admin</span>
+          </button>
+          <button class="tab" data-tab="help">
+            <span>Help</span>
+            <span class="meta">Docs</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MAIN -->
+      <div class="card" id="mainCard" style="display:none;">
+        <div class="toolbar">
+          <div class="row" style="gap:10px; flex:1;">
+            <span class="status-pill"><span class="dot"></span> Authenticated</span>
+            <span class="status-pill">API: <code id="apiBaseLabel">-</code></span>
+          </div>
+
+          <div class="row" style="justify-content:flex-end; gap:10px; flex:0 0 auto;">
+            <button class="btn primary small" id="btnGen100">Generate 100</button>
+            <button class="btn primary small" id="btnGen1000">Generate 1000</button>
+            <button class="btn ghost" id="btnRefreshUsers">
+              <span id="refreshSpin" style="display:none;" class="spinner"></span>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- USERS -->
+        <div class="card-body" id="tab-users">
+          <div class="row" style="justify-content:space-between; gap:12px; margin-bottom:12px;">
+            <div style="flex: 1 1 420px;">
+              <label for="userSearch">Search (name/email)</label>
+              <input id="userSearch" type="text" placeholder="Search users…" />
+              <div class="help">Delete করলে user DB থেকে মুছে যাবে—সতর্ক থাকুন।</div>
+            </div>
+
+            <div class="kpi" style="flex: 0 0 auto;">
+              <div class="box">
+                <b id="kpiUsers">0</b>
+                Total users
+              </div>
+              <div class="box">
+                <b>Auth</b>
+                Bearer token
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:70px;">ID</th>
+                  <th style="min-width:180px;">Name</th>
+                  <th style="min-width:240px;">Email</th>
+                  <th style="width:100px;">Plan</th>
+                  <th style="width:140px;">Licenses</th>
+                  <th style="width:160px;">Created</th>
+                  <th style="width:200px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody">
+                <tr>
+                  <td colspan="5" class="muted">No data loaded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- LICENSES -->
+        <div class="card-body" id="tab-licenses" style="display:none;">
+          <div class="row" style="justify-content:space-between; gap:12px; margin-bottom:12px;">
+            <div style="flex: 1 1 420px;">
+              <label for="licSearch">Search (last4 / customer / user email)</label>
+              <div class="row" style="gap:8px;">
+                <input id="licSearch" type="text" placeholder="Search keys…" style="flex:1;" />
+                <select id="licStatusFilter" style="width:140px;">
+                  <option value="">All Status</option>
+                  <option value="Available">Available</option>
+                  <option value="Issued">Issued</option>
+                  <option value="Redeemed">Redeemed</option>
+                  <option value="Revoked">Revoked</option>
+                  <option value="HashOnly">HashOnly</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="kpi" style="flex: 0 0 auto;">
+              <div class="box">
+                <b id="kpiLicenses">0</b>
+                Total licenses
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:200px;">Key (Masked)</th>
+                  <th style="width:120px;">Status</th>
+                  <th style="width:180px;">Issued To</th>
+                  <th style="width:180px;">Redeemed By</th>
+                  <th style="width:140px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="licTbody">
+                <tr>
+                  <td colspan="5" class="muted">Loading licenses…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:24px; padding:14px; border:1px dashed var(--border); border-radius:var(--radius); background:rgba(55, 65, 81, 0.02);">
+            <h4 style="margin:0 0 8px;">Backfill Existing Keys</h4>
+            <p class="help">CSV বা টেক্সট ফাইল থেকে কি (keys) গুলো এখানে পেস্ট করুন (প্রতি লাইনে একটি কি)। এগুলো শুধুমাত্র এনক্রিপশনের জন্য ব্যবহার করা হবে, ডাটাবেসে প্লেইনটেক্সট সেভ হবে না।</p>
+            <textarea id="backfillKeys" style="width:100%; height:80px; font-family:monospace; margin-bottom:10px; padding:10px; border-radius:10px; border:1px solid var(--border);" placeholder="BM-PRO-XXXX-...\nBM-PRO-YYYY-..."></textarea>
+            <button class="btn ghost small" id="btnBackfill">Start Backfill</button>
+          </div>
+        </div>
+
+        <!-- RESET -->
+        <div class="card-body" id="tab-reset" style="display:none;">
+          <div class="row" style="gap:12px;">
+            <div style="flex: 1 1 360px;">
+              <label for="resetEmail">User Email</label>
+              <input id="resetEmail" type="email" placeholder="user@example.com" />
+              <div class="help">যে ইউজারের পাসওয়ার্ড রিসেট করবেন, তার ইমেইল দিন।</div>
+            </div>
+            <div style="flex: 1 1 360px;">
+              <label for="resetPass">New Password</label>
+              <input id="resetPass" type="password" placeholder="Min 6 chars (use strong password)"
+                autocomplete="new-password" />
+              <div class="help">Reset এর পরে user নতুন password দিয়ে লগইন করবে।</div>
+
+              <div class="inline" style="margin-top:10px;">
+                <label class="check" style="margin:0;">
+                  <input type="checkbox" id="showResetPass" />
+                  Password দেখান
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:flex-end; margin-top:12px;">
+            <button class="btn warn" id="btnReset">
+              <span id="resetSpin" style="display:none;" class="spinner"></span>
+              Reset Password
+            </button>
+          </div>
+
+          <div class="help" style="margin-top:12px;">
+            Endpoint: <code>/admin_reset.php</code> — Authorization: <code>Bearer ADMIN_API_KEY</code>
+          </div>
+        </div>
+
+        <!-- HELP -->
+        <div class="card-body" id="tab-help" style="display:none;">
+          <h3 style="margin:0 0 8px; color:#064e3b;">How it works</h3>
+          <div class="help">
+            <ul>
+              <li>ADMIN_API_KEY সার্ভারের <code>php-backend/.env</code> থেকে আসে।</li>
+              <li>Request header: <code>Authorization: Bearer &lt;ADMIN_API_KEY&gt;</code></li>
+              <li>403 হলে সাধারণত: ভুল key বা CORS origin mismatch।</li>
+            </ul>
+          </div>
+
+          <h3 style="margin:14px 0 8px; color:#064e3b;">Common errors</h3>
+          <div class="help">
+            <ul>
+              <li><b>401 Unauthorized</b>: Authorization header missing বা key ফাঁকা</li>
+              <li><b>403 Access Denied</b>: ভুল ADMIN_API_KEY</li>
+            </ul>
+          </div>
+
+          <h3 style="margin:14px 0 8px; color:#064e3b;">Endpoints</h3>
+          <div class="help">
+            <ul>
+              <li><code>GET admin_users.php</code> → users list</li>
+              <li><code>DELETE admin_users.php?id=ID</code> → delete user</li>
+              <li><code>POST admin_reset.php</code> → reset password</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer">
+          Admin dashboard — use carefully.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <p class="title" id="toastTitle">Info</p>
+    <p class="desc" id="toastDesc"></p>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const STORAGE_KEY = 'bm_admin_key';
+    const STORAGE_API_BASE = 'bm_admin_api_base';
+
+    let allUsers = [];
+    let toastTimer = null;
+
+    const safeTrim = (v) => (v || '').trim();
+    const getApiBase = () => safeTrim($('apiBase').value).replace(/\/+$/, '');
+    const getAdminKey = () => safeTrim($('adminKey').value);
+
+    const showToast = (title, desc, type = 'info', ms = 4200) => {
+      const el = $('toast');
+      $('toastTitle').textContent = title;
+      $('toastDesc').textContent = desc || '';
+      el.className = 'toast show ' + type;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = 'toast'; }, ms);
+    };
+
+    const setSpinner = (id, on) => {
+      const el = $(id);
+      if (!el) return;
+      el.style.display = on ? 'inline-block' : 'none';
+    };
+
+    const setLoading = (isLoading) => {
+      $('btnLogin').disabled = isLoading;
+      $('btnRefreshUsers').disabled = isLoading;
+      $('btnReset').disabled = isLoading;
+      if ($('btnGen100')) $('btnGen100').disabled = isLoading;
+      if ($('btnGen1000')) $('btnGen1000').disabled = isLoading;
+    };
+
+    const fetchJson = async (url, options = {}, timeoutMs = 20000) => {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const res = await fetch(url, {
+          cache: 'no-store',
+          ...options,
+          signal: controller.signal,
+        });
+
+        const text = await res.text().catch(() => '');
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+
+        if (!res.ok) {
+          const msg = (json && json.message) ? json.message : (text || ('HTTP ' + res.status));
+          throw new Error(msg);
+        }
+        return json;
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw new Error('Request timeout. আবার চেষ্টা করুন।');
+        throw e;
+      } finally {
+        clearTimeout(t);
+      }
+    };
+
+    const authHeaders = () => ({
+      'Authorization': 'Bearer ' + getAdminKey(),
+      'Accept': 'application/json'
+    });
+
+    const persistSettings = () => {
+      const remember = $('rememberKey').checked;
+      const key = getAdminKey();
+      const apiBase = getApiBase();
+
+      localStorage.setItem(STORAGE_API_BASE, apiBase);
+
+      if (remember) {
+        localStorage.setItem(STORAGE_KEY, key);
+        sessionStorage.removeItem(STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(STORAGE_KEY, key);
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    };
+
+    const loadPersisted = () => {
+      const savedApiBase = localStorage.getItem(STORAGE_API_BASE);
+      if (savedApiBase) $('apiBase').value = savedApiBase;
+
+      const keyLocal = localStorage.getItem(STORAGE_KEY);
+      const keySession = sessionStorage.getItem(STORAGE_KEY);
+
+      if (keyLocal) {
+        $('adminKey').value = keyLocal;
+        $('rememberKey').checked = true;
+      } else if (keySession) {
+        $('adminKey').value = keySession;
+        $('rememberKey').checked = false;
+      }
+    };
+
+    const logout = () => {
+      $('adminKey').value = '';
+      sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      $('rememberKey').checked = false;
+
+      $('loginCard').style.display = 'block';
+      $('navTabs').style.display = 'none';
+      $('mainCard').style.display = 'none';
+      $('btnLogout').style.display = 'none';
+
+      // Back to centered login mode
+      $('shell').classList.add('unauth');
+
+      showToast('Logged out', 'Admin key cleared from browser.', 'info');
+    };
+
+    // Tabs
+    const setTab = (tab) => {
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      $('tab-users').style.display = tab === 'users' ? 'block' : 'none';
+      $('tab-licenses').style.display = tab === 'licenses' ? 'block' : 'none';
+      $('tab-reset').style.display = tab === 'reset' ? 'block' : 'none';
+      $('tab-help').style.display = tab === 'help' ? 'block' : 'none';
+
+      if (tab === 'licenses') refreshLicenses();
+    };
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    const renderUsers = (list) => {
+      const tbody = $('usersTbody');
+      tbody.innerHTML = '';
+
+      if (!Array.isArray(list) || list.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No users found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const u of list) {
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = (u.id ?? '').toString();
+        tr.appendChild(tdId);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = (u.name ?? '').toString();
+        tr.appendChild(tdName);
+
+        // নিরাপত্তা: innerHTML বাদ, textContent ব্যবহার (XSS hardening)
+        const tdEmail = document.createElement('td');
+        const emailSpan = document.createElement('span');
+        emailSpan.className = 'email';
+        emailSpan.textContent = (u.email ?? '').toString();
+        tdEmail.appendChild(emailSpan);
+        tr.appendChild(tdEmail);
+
+        // Plan Badge
+        const tdPlan = document.createElement('td');
+        const planBadge = document.createElement('span');
+        const isPro = u.plan === 'pro';
+        planBadge.className = isPro ? 'badge badge-pro' : 'badge badge-free';
+        planBadge.textContent = isPro ? 'PRO' : 'FREE';
+        tdPlan.appendChild(planBadge);
+        tr.appendChild(tdPlan);
+
+        // Licenses Summary
+        const tdLic = document.createElement('td');
+        const licCount = document.createElement('div');
+        licCount.style.fontWeight = '700';
+        licCount.textContent = (u.license_count || 0) + ' Keys';
+        tdLic.appendChild(licCount);
+
+        if (u.license_count > 0) {
+          const viewLic = document.createElement('a');
+          viewLic.href = '#';
+          viewLic.style.fontSize = '11px';
+          viewLic.textContent = 'View history';
+          viewLic.addEventListener('click', (e) => {
+            e.preventDefault();
+            const history = (u.licenses || []).map(l =>
+              `• Hash: ${l.key_hash.substring(0, 10)}... [${l.revoked ? 'REVOKED' : 'ACTIVE'}] @ ${l.redeemed_at}`
+            ).join('\n');
+            alert(`License History for ${u.email}:\n\n${history}`);
+          });
+          tdLic.appendChild(viewLic);
+        }
+        tr.appendChild(tdLic);
+
+        const tdCreated = document.createElement('td');
+        const createdSpan = document.createElement('span');
+        createdSpan.className = 'muted';
+        createdSpan.textContent = (u.created_at ?? '').toString();
+        tdCreated.appendChild(createdSpan);
+        tr.appendChild(tdCreated);
+
+        const tdAction = document.createElement('td');
+        tdAction.style.display = 'flex';
+        tdAction.style.flexDirection = 'column';
+        tdAction.style.gap = '6px';
+
+        // Plan Toggle Action
+        if (isPro) {
+          const btnDowngrade = document.createElement('button');
+          btnDowngrade.className = 'btn warn small';
+          btnDowngrade.textContent = 'Make FREE';
+          btnDowngrade.addEventListener('click', async () => {
+            const ok = confirm(`ইউজারকে FREE প্ল্যানে নিতে চান?\nEmail: ${u.email}`);
+            if (!ok) return;
+            const revoke = confirm(`REDEMPTION HISTORY: ইউজার এর ব্যবহৃত সকল লাইসেন্স কি REVOKE করবেন?`);
+            await setPlan(u.id, 'free', revoke);
+          });
+          tdAction.appendChild(btnDowngrade);
+        } else {
+          const btnUpgrade = document.createElement('button');
+          btnUpgrade.className = 'btn primary small';
+          btnUpgrade.textContent = 'Make PRO';
+          btnUpgrade.addEventListener('click', async () => {
+            const ok = confirm(`ইউজারকে ম্যানুয়ালি PRO প্ল্যান দিতে চান?\nEmail: ${u.email}`);
+            if (!ok) return;
+            await setPlan(u.id, 'pro', false);
+          });
+          tdAction.appendChild(btnUpgrade);
+        }
+
+        const btnDel = document.createElement('button');
+        btnDel.className = 'btn danger small';
+        btnDel.textContent = 'Delete User';
+        btnDel.addEventListener('click', async () => {
+          const id = u.id;
+          if (!id) return;
+
+          const ok = confirm(`সতর্কবার্তা: ইউজার ডিলিট করলে ডাটা রিকভার করা সম্ভব না। ডিলিট করবেন?\n\nID: ${id}\nEmail: ${u.email || ''}`);
+          if (!ok) return;
+
+          await deleteUser(id);
+        });
+        tdAction.appendChild(btnDel);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+      }
+    };
+
+    const setPlan = async (userId, plan, revokeLicenses) => {
+      const apiBase = getApiBase();
+      try {
+        setLoading(true);
+        const res = await fetchJson(apiBase + '/admin_set_plan.php', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders()
+          },
+          body: JSON.stringify({ userId, plan, revokeLicenses })
+        }, 20000);
+
+        showToast('Success', (res && res.message) ? res.message : 'Plan updated', 'success');
+        await refreshUsers();
+      } catch (e) {
+        console.error(e);
+        showToast('Update failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const generateKeys = async (count) => {
+      const apiBase = getApiBase();
+      const ok = confirm(`${count} টি লাইসেন্স কি (license keys) জেনারেট করবেন?\n\nসতর্কতা: plaintext কি-গুলো শুধুমাত্র এখনই ডাউনলোড করতে পারবেন। ডাটাবেসে শুধুমাত্র hash সেভ করা হবে।`);
+      if (!ok) return;
+
+      try {
+        setLoading(true);
+        // Increase timeout for 1000 keys
+        const timeout = count > 500 ? 60000 : 20000;
+        const res = await fetchJson(apiBase + '/admin_generate_keys.php', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders()
+          },
+          body: JSON.stringify({ count })
+        }, timeout);
+
+        if (res && res.keys) {
+          // Download CSV
+          const csvContent = "license_key\n" + res.keys.join("\n");
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.setAttribute("href", url);
+          link.setAttribute("download", `bhashamitra_keys_${count}_${new Date().getTime()}.csv`);
+          link.style.visibility = 'hidden';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          showToast('Success', `${res.inserted} টি কি জেনারেট এবং ডাউনলোড হয়েছে।`, 'success', 6000);
+        }
+      } catch (e) {
+        console.error(e);
+        showToast('Generation failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const applySearch = () => {
+      const q = safeTrim($('userSearch').value).toLowerCase();
+      if (!q) return renderUsers(allUsers);
+
+      const filtered = allUsers.filter(u => {
+        const name = (u.name || '').toLowerCase();
+        const email = (u.email || '').toLowerCase();
+        return name.includes(q) || email.includes(q);
+      });
+
+      renderUsers(filtered);
+    };
+
+    $('userSearch').addEventListener('input', applySearch);
+
+    // Verify key by calling admin_users.php
+    const verifyAuth = async () => {
+      const apiBase = getApiBase();
+      const key = getAdminKey();
+
+      if (!apiBase) throw new Error('API Base URL দিন।');
+      if (!key) throw new Error('ADMIN_API_KEY দিন।');
+
+      await fetchJson(apiBase + '/admin_users.php', {
+        method: 'GET',
+        headers: { ...authHeaders() }
+      }, 20000);
+
+      return true;
+    };
+
+    const login = async () => {
+      try {
+        setLoading(true);
+        setSpinner('loginSpin', true);
+
+        await verifyAuth();
+
+        persistSettings();
+
+        $('apiBaseLabel').textContent = getApiBase();
+        $('loginCard').style.display = 'none';
+        $('navTabs').style.display = 'block';
+        $('mainCard').style.display = 'block';
+        $('btnLogout').style.display = 'inline-flex';
+
+        // Switch to authenticated layout (2 columns)
+        $('shell').classList.remove('unauth');
+
+        setTab('users');
+        await refreshUsers();
+
+        showToast('Success', 'Authenticated', 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Login failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setSpinner('loginSpin', false);
+        setLoading(false);
+      }
+    };
+
+    const refreshUsers = async () => {
+      const apiBase = getApiBase();
+
+      try {
+        setLoading(true);
+        setSpinner('refreshSpin', true);
+
+        const users = await fetchJson(apiBase + '/admin_users.php', {
+          method: 'GET',
+          headers: { ...authHeaders() }
+        }, 20000);
+
+        allUsers = Array.isArray(users) ? users : [];
+        $('usersCount').textContent = String(allUsers.length);
+        $('kpiUsers').textContent = String(allUsers.length);
+
+        applySearch();
+      } catch (e) {
+        console.error(e);
+        showToast('Load failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setSpinner('refreshSpin', false);
+        setLoading(false);
+      }
+    };
+
+    const deleteUser = async (id) => {
+      const apiBase = getApiBase();
+
+      try {
+        setLoading(true);
+        const res = await fetchJson(apiBase + '/admin_users.php?id=' + encodeURIComponent(String(id)), {
+          method: 'DELETE',
+          headers: { ...authHeaders() }
+        }, 20000);
+
+        showToast('Deleted', (res && res.message) ? res.message : 'User deleted', 'success');
+        await refreshUsers();
+      } catch (e) {
+        console.error(e);
+        showToast('Delete failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const resetPassword = async () => {
+      const apiBase = getApiBase();
+
+      const email = safeTrim($('resetEmail').value);
+      const newPassword = $('resetPass').value || '';
+
+      if (!email) return showToast('Error', 'ইমেইল দিন।', 'error');
+      if (!newPassword || newPassword.length < 6) return showToast('Error', 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন।', 'error');
+
+      const ok = confirm(`পাসওয়ার্ড রিসেট করবেন?\n\nEmail: ${email}`);
+      if (!ok) return;
+
+      try {
+        setLoading(true);
+        setSpinner('resetSpin', true);
+
+        const res = await fetchJson(apiBase + '/admin_reset.php', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders()
+          },
+          body: JSON.stringify({ email, newPassword })
+        }, 20000);
+
+        $('resetPass').value = '';
+        showToast('Success', (res && res.message) ? res.message : 'Password reset successful', 'success', 5200);
+      } catch (e) {
+        console.error(e);
+        showToast('Reset failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setSpinner('resetSpin', false);
+        setLoading(false);
+      }
+    };
+
+    // Events
+    $('btnLogin').addEventListener('click', login);
+    $('btnRefreshUsers').addEventListener('click', refreshUsers);
+    $('btnReset').addEventListener('click', resetPassword);
+    $('btnLogout').addEventListener('click', logout);
+
+    $('btnGen100').addEventListener('click', () => generateKeys(100));
+    $('btnGen1000').addEventListener('click', () => generateKeys(1000));
+
+    // License Management Logic
+    const refreshLicenses = async () => {
+      const apiBase = getApiBase();
+      const search = $('licSearch').value;
+      const status = $('licStatusFilter').value;
+      try {
+        setLoading(true);
+        const res = await fetchJson(`${apiBase}/admin_get_licenses.php?search=${encodeURIComponent(search)}&status=${status}`, {
+          method: 'GET',
+          headers: authHeaders()
+        });
+        renderLicenses(res.licenses || []);
+        $('licCount').textContent = res.licenses.length;
+        $('kpiLicenses').textContent = res.licenses.length;
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const renderLicenses = (list) => {
+      const tbody = $('licTbody');
+      tbody.innerHTML = '';
+      list.forEach(l => {
+        const tr = document.createElement('tr');
+        const isRedeemed = l.status === 'Redeemed';
+        const isRevoked = l.status === 'Revoked';
+        const canReveal = l.status !== 'HashOnly';
+
+        tr.innerHTML = `
+          <td><code style="font-size:12px;">${l.masked_key}</code></td>
+          <td><span class="badge ${getStatusClass(l.status)}">${l.status}</span></td>
+          <td>
+            <div style="font-size:12px;">${l.issued_to || '-'}</div>
+            <div class="muted" style="font-size:10px;">${l.issued_at || ''}</div>
+          </td>
+          <td>
+            <div style="font-size:12px;">${l.redeemed_by || '-'}</div>
+            <div class="muted" style="font-size:10px;">${l.redeemed_at || ''}</div>
+          </td>
+          <td style="display:flex; gap:6px; flex-direction:column;">
+            ${canReveal ? `<button class="btn ghost small btn-copy" data-id="${l.id}">Copy Key</button>` : ''}
+            ${(!isRedeemed && !isRevoked) ? `<button class="btn ghost small btn-issue" data-id="${l.id}">Mark Issued</button>` : ''}
+            <button class="btn danger small btn-revoke" data-id="${l.id}">${isRevoked ? 'Un-revoke' : 'Revoke'}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Actions
+      tbody.querySelectorAll('.btn-copy').forEach(b => b.addEventListener('click', () => revealAndCopy(b.dataset.id)));
+      tbody.querySelectorAll('.btn-issue').forEach(b => b.addEventListener('click', () => issuePrompt(b.dataset.id)));
+      tbody.querySelectorAll('.btn-revoke').forEach(b => b.addEventListener('click', () => toggleRevoke(b.dataset.id, b.textContent.includes('Un-revoke'))));
+    };
+
+    const getStatusClass = (s) => {
+      if (s === 'Available') return 'badge-pro';
+      if (s === 'Redeemed') return 'badge-pro';
+      if (s === 'Revoked') return 'badge-free';
+      if (s === 'Issued') return 'warn';
+      return 'badge-free';
+    };
+
+    const revealAndCopy = async (id) => {
+      try {
+        const res = await fetchJson(`${getApiBase()}/admin_reveal_license.php?id=${id}`, { headers: authHeaders() });
+        await navigator.clipboard.writeText(res.key);
+        showToast('Success', 'Key copied to clipboard', 'success');
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    const issuePrompt = async (id) => {
+      const email = prompt("Customer Email/Name:");
+      if (!email) return;
+      const notes = prompt("Notes (optional):") || "";
+      try {
+        await fetchJson(`${getApiBase()}/admin_issue_license.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ id, issued_to: email, notes })
+        });
+        showToast('Success', 'License issued', 'success');
+        refreshLicenses();
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    const toggleRevoke = async (id, isUnrevoke) => {
+      if (!confirm(`Are you sure you want to ${isUnrevoke ? 'un-revoke' : 'revoke'} this license?`)) return;
+      try {
+        await fetchJson(`${getApiBase()}/admin_issue_license.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ id, revoked: !isUnrevoke })
+        });
+        refreshLicenses();
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    const backfillKeys = async () => {
+      const val = $('backfillKeys').value.trim();
+      if (!val) return;
+      const keys = val.split('\n').map(k => k.trim()).filter(k => k);
+      if (!confirm(`${keys.length} টি কি ব্যাকফিল করবেন?`)) return;
+
+      try {
+        setLoading(true);
+        const res = await fetchJson(`${getApiBase()}/admin_backfill_licenses.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ keys })
+        });
+        showToast('Backfill Complete', `Matched: ${res.matched_updated}, Missing: ${res.missing}, Skipped: ${res.skipped_already_encrypted}`, 'success', 8000);
+        $('backfillKeys').value = '';
+        refreshLicenses();
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    $('licSearch').addEventListener('input', refreshLicenses);
+    $('licStatusFilter').addEventListener('change', refreshLicenses);
+    $('btnBackfill').addEventListener('click', backfillKeys);
+
+    $('showKey').addEventListener('change', () => {
+      $('adminKey').type = $('showKey').checked ? 'text' : 'password';
+    });
+
+    $('showResetPass').addEventListener('change', () => {
+      $('resetPass').type = $('showResetPass').checked ? 'text' : 'password';
+    });
+
+    // Enter key triggers login when in login card
+    $('adminKey').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') login();
+    });
+
+    // Init
+    loadPersisted();
+
+    if ($('adminKey').value) {
+      showToast('Tip', 'Saved key পাওয়া গেছে। Login করুন।', 'info', 5200);
+    }
+  </script>
+</body>
+
+</html>

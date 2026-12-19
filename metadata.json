@@ -1,0 +1,41 @@
+{
+  "name": "ভাষা মিত্র",
+  "version": "3.5.0.0",
+  "description": "ভাষা মিত্র - মাইক্রোসফট ওয়ার্ডের জন্য এআই চালিত শ্রেষ্ঠ বাংলা বানান ও ব্যাকরণ পরীক্ষক। নির্ভুল বাংলা লেখার আধুনিক সমাধান।",
+  "keywords": ["বাংলা বানান পরীক্ষক", "Bengali Spell Checker", "MS Word Bengali Add-in", "Bangla Grammar Checker", "AI Writing Assistant", "Sadhu-Cholito Correction"],
+  "author": "Himadri Biswas",
+  "homepage": "https://bhashamitra.top",
+  "supportUrl": "https://bhashamitra.top/support",
+  "privacyUrl": "https://bhashamitra.top/privacy",
+  "termsOfUseUrl": "https://bhashamitra.top/terms",
+  "supportedOfficeApps": ["Word"],
+  "features": [
+    "বানান পরীক্ষা",
+    "বিরাম চিহ্ন পরামর্শ",
+    "সাধু-চলিত ভাষা মিশ্রণ সনাক্তকরণ",
+    "শ্রুতিমধুরতা উন্নতি",
+    "ভাব/টোন বিশ্লেষণ",
+    "লেখার ধরন (স্টাইল) বিশ্লেষণ",
+    "অনুপস্থিত উপাদান চিহ্নিতকরণ ও উন্নতির পরামর্শ",
+
+    "রিরাইট (Rewrite Studio)",
+    "লিখে দিন (Guided Draft) – টেমপ্লেট লাইব্রেরি",
+    "ড্রাফট ইতিহাস (শেষ ৫টি)",
+    "আমার টেমপ্লেট – টেমপ্লেট বিল্ডার",
+    "টেমপ্লেট এক্সপোর্ট/ইমপোর্ট (JSON)",
+    "একাধিক প্রোফাইল (সর্বোচ্চ ৫টি)",
+    "প্রাইভেসি মোড (প্রোফাইল প্রিফিল বন্ধ)",
+
+    "আইনি টেমপ্লেট – খসড়া সতর্কতা ও কনফার্মেশন"
+  ],
+  "aiModel": "Google Gemini",
+  "supportedModels": [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.5-pro",
+    "gemini-3-flash-preview",
+    "gemini-3-pro-preview"
+  ],
+  "languages": ["bn-BD", "en-US"]
+}

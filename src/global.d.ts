@@ -1,0 +1,1 @@
+declare const OfficeRuntime: any;

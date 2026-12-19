@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# Security hardening for php-backend folder
+# ---------------------------------------------------------------------------
+
+# 1) Block access to environment/config files (VERY IMPORTANT)
+<FilesMatch "^(\.env|\.env\..*|\.htaccess|composer\.(json|lock)|package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml)$">
+  Require all denied
+</FilesMatch>
+
+# Also block common backup/temp extensions
+<FilesMatch "\.(bak|backup|old|orig|save|swp|tmp)$">
+  Require all denied
+</FilesMatch>
+
+# 2) Prevent directory listing
+Options -Indexes
+
+# 3) Security headers (safe defaults)
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 4) Basic PHP hardening (if supported)
+<IfModule mod_php.c>
+  php_flag display_errors Off
+  php_flag expose_php Off
+</IfModule>

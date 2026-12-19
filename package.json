@@ -1,0 +1,68 @@
+{
+  "name": "bhasha-mitra-word-addin",
+  "version": "3.5.0.0",
+  "description": "বাংলা ভাষার লেখাকে ত্রুটিমুক্ত ও পেশাদার করার জন্য Microsoft Word অ্যাড-ইন, Google Gemini দ্বারা চালিত",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3000 --host localhost",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "start": "office-addin-debugging start manifest-dev.xml desktop",
+    "start:prod": "office-addin-debugging start manifest.xml desktop",
+    "stop": "office-addin-debugging stop manifest.xml",
+    "validate": "office-addin-manifest validate manifest.xml",
+    "validate:dev": "office-addin-manifest validate manifest-dev.xml",
+    "lint": "office-addin-lint check",
+    "lint:fix": "office-addin-lint fix"
+  },
+  "keywords": [
+    "office-add-in",
+    "word",
+    "bangla",
+    "spell-checker",
+    "grammar",
+    "bengali",
+    "gemini-ai",
+    "ভাষা মিত্র"
+  ],
+  "author": "Himadri Biswas",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://bhashamitra.top",
+  "support": {
+    "url": "https://bhashamitra.top/support.htm"
+  },
+  "files": [
+    "dist/**/*",
+    "assets/**/*",
+    "manifest.xml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@fluentui/react-components": "^9.73.0",
+    "@fluentui/react-icons": "^2.0.319",
+    "@types/office-js": "^1.0.376",
+    "core-js": "^3.35.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "regenerator-runtime": "^0.14.1",
+    "whatwg-fetch": "^3.6.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.1",
+    "office-addin-debugging": "^6.0.6",
+    "office-addin-dev-certs": "^1.13.1",
+    "office-addin-lint": "^3.0.6",
+    "office-addin-manifest": "^1.13.1",
+    "rollup-plugin-license": "^3.6.0",
+    "terser": "^5.26.0",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.0",
+    "wrangler": "^4.176.0"
+  }
+}
