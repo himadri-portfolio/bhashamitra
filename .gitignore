@@ -16,6 +16,7 @@ php-backend/.env
 # Archives & local backups
 *.zip
 backups/
+sqlbackup/
 Exe build/
 
 # IDE
