@@ -5,4 +5,4 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "bhashamitra-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "9f6bee6a-af95-45b8-b945-57757250ad29"
