@@ -40,7 +40,7 @@ export const getCacheKey = (text: string, context: CacheContext): string => {
   // কনটেক্সট স্ট্রিং: model + version + settings
   const contextStr = `${context.moduleId}|${context.model}|${context.promptVersion}|${context.docType}|${context.tone || ''}|${context.style || ''}`;
   const combined = `${cleanText}::${contextStr}`;
-  return `${CACHE_PREFIX}${generateHash(combined)}`;
+  return `${CACHE_PREFIX}${generateHash(combined)}_${cleanText.length}`;
 };
 
 /**

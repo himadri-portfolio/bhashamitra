@@ -208,6 +208,7 @@ interface CallGeminiOptions {
   timeoutMs?: number;
   maxOutputTokens?: number;
   isFallback?: boolean;
+  responseSchema?: Record<string, any>;
 }
 
 /**
@@ -266,6 +267,10 @@ export const callGeminiJson = async (
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
       }
 
+      if (options.responseSchema) {
+        generationConfig.responseSchema = options.responseSchema;
+      }
+
       const response = await fetchWithTimeout(
         url,
         {
@@ -286,6 +291,10 @@ export const callGeminiJson = async (
       // Handle transient HTTP errors
       if (response.status === 429 || (response.status >= 500 && response.status <= 504)) {
         if (attempt < maxRetries) {
+          const retryAfterSec = Number(response.headers.get('Retry-After'));
+          if (Number.isFinite(retryAfterSec) && retryAfterSec > 0 && retryAfterSec <= 10) {
+            await new Promise(resolve => setTimeout(resolve, retryAfterSec * 1000));
+          }
           lastError = response;
           continue;
         }
@@ -294,6 +303,11 @@ export const callGeminiJson = async (
       if (!response.ok) {
         const status = response.status;
         const body = await response.text().catch(() => '');
+
+        // If a custom/older model rejects responseSchema with 400, retry cleanly without schema
+        if (status === 400 && options.responseSchema && body.toLowerCase().includes('schema')) {
+          return callGeminiJson(prompt, apiKey, selectedModel, { ...options, responseSchema: undefined });
+        }
         const isModelNotFoundError = body.toLowerCase().includes('model not found') ||
           body.toLowerCase().includes('unknown model') ||
           (status === 404 && selectedModel !== 'gemini-2.5-flash');

@@ -1,7 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { callGeminiJson } from '@/services/api';
 import { getActiveModules } from '@/checks/registry';
+import { MAIN_PROMPT_VERSION } from '@/checks/constants';
 import { runLocalPunctuationPreChecks } from '@/checks/localPreChecks';
+import { buildBundledCheckPrompt, getSchemaForModule, groundTargetInChunk, isNoOpReplacement } from '@/checks/brain';
+import { buildBundledCheckSchema, TONE_SCHEMA, STYLE_SCHEMA, CONTENT_SCHEMA } from '@/checks/schemas';
 import { getCacheKey, getCachedData, setCachedData } from '@/utils/cache';
 import { normalize } from '@/utils/normalize';
 import { replaceInWord, getTextFromWordWithSource, clearHighlights, replaceInSelection } from '@/utils/word';
@@ -98,6 +101,52 @@ const splitTextIntoChunks = (text: string, maxWords: number = CHUNK_WORDS): Text
   return chunks.length > 0 ? chunks : [{ text, startWordOffset: 0 }];
 };
 
+const groundSuggestionItems = (
+  items: SuggestionItem[],
+  chunk: TextChunk
+): SuggestionItem[] => {
+  const grounded: SuggestionItem[] = [];
+
+  for (const item of items) {
+    const isPunct = item.moduleId === 'punctuation';
+    const validReplacements = (item.replacementTexts || []).filter(
+      (rep) => !isNoOpReplacement(item.targetText, rep, isPunct)
+    );
+    if (validReplacements.length === 0) continue;
+
+    const g = groundTargetInChunk(
+      chunk.text,
+      item.targetText,
+      item.meta?.context,
+      item.position,
+      chunk.startWordOffset
+    );
+    if (!g.valid) continue;
+
+    const orig = item.meta?.original
+      ? {
+          ...item.meta.original,
+          position: g.position,
+          ...(item.moduleId === 'spelling' || item.moduleId === 'euphony'
+            ? { suggestions: validReplacements }
+            : item.moduleId === 'mixing'
+              ? { suggestion: validReplacements[0] }
+              : { correctedSentence: validReplacements[0] })
+        }
+      : undefined;
+
+    grounded.push({
+      ...item,
+      replacementTexts: validReplacements,
+      position: g.position,
+      apply: { ...item.apply, newText: validReplacements[0], position: g.position },
+      meta: { ...item.meta, original: orig },
+    });
+  }
+
+  return grounded;
+};
+
 export const useCheckEngine = (
   apiKey: string,
   selectedModel: string,
@@ -132,7 +181,8 @@ export const useCheckEngine = (
   const handleAddToDictionary = useCallback((word: string) => {
     const updated = addToDictionary(word);
     setUserDictionary(updated);
-    setCorrections(prev => prev.filter(c => c.wrong !== word));
+    const normWord = normalize(word);
+    setCorrections(prev => prev.filter(c => normalize(c.wrong) !== normWord));
     showMessage(`'${word}' ডিকশনারিতে যোগ করা হয়েছে`, 'success');
   }, [showMessage]);
 
@@ -184,7 +234,8 @@ export const useCheckEngine = (
       ? Math.ceil(wordCount / CHUNK_WORDS)
       : 1;
 
-    return { hint: maxHint, calls: chunksCount * active.length };
+    // Bundled check executes all selected main modules in 1 call per chunk
+    return { hint: maxHint, calls: chunksCount };
   }, [plan]);
 
   const stopRun = useCallback(() => {
@@ -197,19 +248,57 @@ export const useCheckEngine = (
     const activeModules = getActiveModules(plan).filter(m => enabledMainModulesRef.current[m.id as CheckId]);
     const currentRunId = runIdRef.current;
 
-    const allSuggestions: SuggestionItem[] = [];
-    const totalSteps = activeModules.length * chunks.length;
-    let step = 0;
+    if (activeModules.length === 0) {
+      setStats({ totalWords: countWords(text), errorCount: 0, accuracy: 100 });
+      return { spelling: [], punctuation: [], euphony: [], mixing: null };
+    }
 
-    for (const chunk of chunks) {
+    const activeIds = activeModules.map(m => m.id);
+    const useBundled = activeModules.length >= 2;
+    const allSuggestions: SuggestionItem[] = [];
+
+    for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+      const chunk = chunks[cIdx];
       if (runIdRef.current !== currentRunId) return null;
 
-      for (const mod of activeModules) {
-        if (runIdRef.current !== currentRunId) return null;
-        step++;
+      const chunkLabel = chunks.length > 1 ? ` (অংশ ${cIdx + 1}/${chunks.length})` : '';
 
-        const chunkLabel = chunks.length > 1 ? ` (অংশ ${chunks.indexOf(chunk) + 1}/${chunks.length})` : '';
-        setLoadingText(`(${step}/${totalSteps}) ${mod.labelBn}${chunkLabel} চলছে...`);
+      if (useBundled) {
+        setLoadingText(`(${cIdx + 1}/${chunks.length}) স্মার্ট পরীক্ষা${chunkLabel} চলছে...`);
+
+        const bundleKey = `bundle:${activeIds.join('+')}`;
+        const cacheKey = getCacheKey(chunk.text, {
+          moduleId: bundleKey,
+          docType,
+          model: selectedModel,
+          promptVersion: MAIN_PROMPT_VERSION
+        });
+
+        let extracted = getCachedData(cacheKey) as SuggestionItem[] | null;
+
+        if (!extracted) {
+          const prompt = buildBundledCheckPrompt(chunk.text, activeIds, docType);
+          const rawResult = await callGeminiJson(prompt, apiKey, selectedModel, {
+            temperature: 0.1,
+            maxOutputTokens: 8192,
+            responseSchema: buildBundledCheckSchema(activeIds)
+          });
+
+          if (rawResult && runIdRef.current === currentRunId) {
+            extracted = activeModules.reduce<SuggestionItem[]>(
+              (acc, mod) => acc.concat(mod.parseResult(rawResult)),
+              []
+            );
+            setCachedData(cacheKey, extracted);
+          }
+        }
+
+        if (extracted && runIdRef.current === currentRunId) {
+          allSuggestions.push(...groundSuggestionItems(extracted, chunk));
+        }
+      } else {
+        const mod = activeModules[0];
+        setLoadingText(`(${cIdx + 1}/${chunks.length}) ${mod.labelBn}${chunkLabel} চলছে...`);
 
         const cacheKey = getCacheKey(chunk.text, {
           moduleId: mod.id,
@@ -224,7 +313,8 @@ export const useCheckEngine = (
           const prompt = mod.buildPrompt(chunk.text, { docType });
           const rawResult = await callGeminiJson(prompt, apiKey, selectedModel, {
             temperature: 0.1,
-            maxOutputTokens: 8192
+            maxOutputTokens: 8192,
+            responseSchema: getSchemaForModule(mod.id)
           });
 
           if (rawResult && runIdRef.current === currentRunId) {
@@ -234,22 +324,7 @@ export const useCheckEngine = (
         }
 
         if (extracted && runIdRef.current === currentRunId) {
-          const offset = chunk.startWordOffset;
-          const adjusted = offset === 0
-            ? extracted
-            : extracted.map((item) => {
-                const nextPos = (item.position || 0) + offset;
-                const orig = item.meta?.original
-                  ? { ...item.meta.original, position: ((item.meta.original.position ?? 0) + offset) }
-                  : undefined;
-                return {
-                  ...item,
-                  position: nextPos,
-                  apply: { ...item.apply, position: nextPos },
-                  meta: { ...item.meta, original: orig },
-                };
-              });
-          allSuggestions.push(...adjusted);
+          allSuggestions.push(...groundSuggestionItems(extracted, chunk));
         }
       }
     }
@@ -343,18 +418,30 @@ export const useCheckEngine = (
     const combined: ToneSuggestion[] = [];
 
     for (const chunk of chunks) {
-      const cacheKey = getCacheKey(chunk.text, { moduleId: 'tone', docType, tone: selectedTone, model: selectedModel, promptVersion: '1.0' });
+      const cacheKey = getCacheKey(chunk.text, {
+        moduleId: 'tone',
+        docType,
+        tone: selectedTone,
+        model: selectedModel,
+        promptVersion: MAIN_PROMPT_VERSION
+      });
       let result = getCachedData(cacheKey);
       if (!result) {
         const prompt = buildTonePrompt(chunk.text, selectedTone);
-        result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
+        result = await callGeminiJson(prompt, apiKey, selectedModel, {
+          temperature: 0.2,
+          maxOutputTokens: 8192,
+          responseSchema: TONE_SCHEMA
+        });
         if (result && result.toneConversions?.length > 0) setCachedData(cacheKey, result);
       }
-      const list = (result?.toneConversions || []).map((t: any) => ({
-        ...t,
-        position: (t.position ?? 0) + chunk.startWordOffset
-      }));
-      combined.push(...list);
+
+      for (const t of result?.toneConversions || []) {
+        if (!t?.current || !t?.suggestion || isNoOpReplacement(t.current, t.suggestion)) continue;
+        const g = groundTargetInChunk(chunk.text, t.current, t.context, t.position, chunk.startWordOffset);
+        if (!g.valid) continue;
+        combined.push({ ...t, position: g.position });
+      }
     }
 
     setToneSuggestions(combined);
@@ -366,18 +453,30 @@ export const useCheckEngine = (
     const combined: StyleSuggestion[] = [];
 
     for (const chunk of chunks) {
-      const cacheKey = getCacheKey(chunk.text, { moduleId: 'style', docType, style: selectedStyle, model: selectedModel, promptVersion: '1.0' });
+      const cacheKey = getCacheKey(chunk.text, {
+        moduleId: 'style',
+        docType,
+        style: selectedStyle,
+        model: selectedModel,
+        promptVersion: MAIN_PROMPT_VERSION
+      });
       let result = getCachedData(cacheKey);
       if (!result) {
         const prompt = buildStylePrompt(chunk.text, selectedStyle);
-        result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
+        result = await callGeminiJson(prompt, apiKey, selectedModel, {
+          temperature: 0.2,
+          maxOutputTokens: 8192,
+          responseSchema: STYLE_SCHEMA
+        });
         if (result && result.styleConversions?.length > 0) setCachedData(cacheKey, result);
       }
-      const list = (result?.styleConversions || []).map((s: any) => ({
-        ...s,
-        position: (s.position ?? 0) + chunk.startWordOffset
-      }));
-      combined.push(...list);
+
+      for (const s of result?.styleConversions || []) {
+        if (!s?.current || !s?.suggestion || isNoOpReplacement(s.current, s.suggestion)) continue;
+        const g = groundTargetInChunk(chunk.text, s.current, s.context, s.position, chunk.startWordOffset);
+        if (!g.valid) continue;
+        combined.push({ ...s, position: g.position });
+      }
     }
 
     setStyleSuggestions(combined);
@@ -386,16 +485,24 @@ export const useCheckEngine = (
 
   const analyzeContentLogic = useCallback(async (text: string) => {
     if (plan !== 'pro') return;
-    // Content analysis evaluates overall structure; cap input to first ~1500 words for speed & token safety
     const words = text.trim().split(/\s+/);
     const sampleText = words.length > 1500 ? words.slice(0, 1500).join(' ') : text;
 
-    const cacheKey = getCacheKey(sampleText, { moduleId: 'content', docType, model: selectedModel, promptVersion: '1.0' });
+    const cacheKey = getCacheKey(sampleText, {
+      moduleId: 'content',
+      docType,
+      model: selectedModel,
+      promptVersion: MAIN_PROMPT_VERSION
+    });
     let result = getCachedData(cacheKey);
     if (!result) {
       const cfg = DOC_TYPE_CONFIG[docType];
       const prompt = `Role: ${cfg.roleInstruction}\nTask: Analyze the provided Bengali content briefly and respond in Bengali.\nINPUT: """${sampleText}"""\nOUTPUT JSON: { "contentType": "...", "description": "...", "missingElements": [], "suggestions": [] }`;
-      result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.4, maxOutputTokens: 4096 });
+      result = await callGeminiJson(prompt, apiKey, selectedModel, {
+        temperature: 0.4,
+        maxOutputTokens: 4096,
+        responseSchema: CONTENT_SCHEMA
+      });
       if (result) setCachedData(cacheKey, result);
     }
     setContentAnalysis(result);

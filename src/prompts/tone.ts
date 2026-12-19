@@ -55,12 +55,12 @@ INPUT TEXT:
 """${text}"""
 
 INSTRUCTIONS:
-1. Analyze the text word by word.
-2. Identify words/phrases that do NOT match the target tone (${tone}).
-6. Suggest a replacement in **Bengali**.
-7. **LIMIT**: Return maximum 50 conversions.
-8. **"current" field**: Must be an EXACT copy of the word/phrase from the input text.
-9. **"position" field**: 0-based word index of the start of the phrase.
+1. Analyze the text word by word and identify words/phrases that do NOT match the target tone (${tone}).
+2. Suggest a replacement in Bengali. NEVER suggest text identical to "current".
+3. LIMIT: Return maximum 50 conversions.
+4. "current" field: Must be an EXACT verbatim copy of the word/phrase from INPUT TEXT.
+5. "context" field: Include an exact 3 to 6 word verbatim snippet from INPUT TEXT containing "current".
+6. "position" field: 0-based word index of the start of the phrase.
 
 OUTPUT FORMAT (JSON ONLY, No Markdown):
 {
@@ -69,6 +69,7 @@ OUTPUT FORMAT (JSON ONLY, No Markdown):
       "current": "exact_text_match",
       "suggestion": "better_tone_replacement",
       "reason": "short explanation in Bangla",
+      "context": "আগের ও পরের শব্দসহ ৩-৬ শব্দের অংশ",
       "position": 0
     }
   ]

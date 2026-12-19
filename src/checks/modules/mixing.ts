@@ -2,6 +2,7 @@
 import type { CheckModule, SuggestionItem, ModuleContext } from '../types';
 import { DOC_TYPE_CONFIG, DocType } from '@/prompts/core';
 import { MAIN_PROMPT_VERSION } from '../constants';
+import { BANGLA_CONTEXT_RULE } from '../banglaRules';
 
 export const mixingModule: CheckModule = {
   id: 'mixing',
@@ -17,35 +18,31 @@ export const mixingModule: CheckModule = {
 ${docCfg.roleInstruction}
 ${docCfg.checkFocus}
 
-Your task is to analyze the provided Bengali text and identify language style mixing.
+Your task is to analyze the provided Bengali text and identify Sadhu vs Cholito language style mixing (গুরুচণ্ডালী দোষ).
 
 INPUT TEXT:
 """${text}"""
 
-⚠️ **STRICT RULES:**
-1. **Word Indexing (Crucial):** 
-   - You must calculate the "position" based on a 0-based word index.
-   - Split the text by whitespace/newlines to count words.
+${BANGLA_CONTEXT_RULE}
 
-2. **languageStyleMixing**: Detect if "Sadhu" (Old style) and "Cholito" (Modern style) verbs/pronouns are mixed.
-
-⚠️ **LIMITS:** Return AT MOST 50 suggestions.
-
-3. **Output Format:**
-   - Return raw JSON only. NO Markdown code blocks.
-   - Values inside JSON must be in **Bengali**.
+⚠️ RULES:
+- Determine the dominant style of the passage (Sadhu or Cholito) and flag only inconsistent verbs, pronouns, or postpositions.
+- Ignore direct quotations if they intentionally use a different style.
+- NEVER suggest a word identical to "current".
+- Return AT MOST 50 corrections. Return raw JSON only with Bengali explanations.
 
 OUTPUT JSON STRUCTURE:
 {
   "languageStyleMixing": {
-    "detected": boolean,
-    "recommendedStyle": "Sadhu or Cholito (in Bangla)",
-    "reason": "Short explanation in Bangla",
+    "detected": true,
+    "recommendedStyle": "চলিত বা সাধু (বাংলায়)",
+    "reason": "সংক্ষিপ্ত ব্যাখ্যা (বাংলায়)",
     "corrections": [
       {
         "current": "mixed_word",
         "suggestion": "consistent_word",
-        "type": "Sadhu->Cholito or Cholito->Sadhu",
+        "type": "সাধু → চলিত বা চলিত → সাধু",
+        "context": "আগের ও পরের শব্দসহ ৩-৬ শব্দের অংশ",
         "position": 0
       }
     ]
@@ -58,8 +55,9 @@ OUTPUT JSON STRUCTURE:
     const items: SuggestionItem[] = [];
     const mixing = rawJson?.languageStyleMixing;
 
-    if (mixing?.detected && mixing.corrections) {
+    if (mixing?.detected && Array.isArray(mixing.corrections)) {
       mixing.corrections.forEach((c: any, idx: number) => {
+        if (!c?.current || !c?.suggestion) return;
         items.push({
           id: `mixing-${idx}`,
           moduleId: 'mixing',
@@ -72,6 +70,7 @@ OUTPUT JSON STRUCTURE:
           apply: { oldText: c.current, newText: c.suggestion, position: c.position || 0 },
           meta: {
             original: c,
+            context: c.context,
             globalDetected: mixing.detected,
             globalRecommendedStyle: mixing.recommendedStyle,
             globalReason: mixing.reason

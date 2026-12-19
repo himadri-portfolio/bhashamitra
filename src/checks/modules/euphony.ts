@@ -2,6 +2,7 @@
 import type { CheckModule, SuggestionItem, ModuleContext } from '../types';
 import { DOC_TYPE_CONFIG, DocType } from '@/prompts/core';
 import { MAIN_PROMPT_VERSION } from '../constants';
+import { BANGLA_CONTEXT_RULE } from '../banglaRules';
 
 export const euphonyModule: CheckModule = {
   id: 'euphony',
@@ -17,24 +18,18 @@ export const euphonyModule: CheckModule = {
 ${docCfg.roleInstruction}
 ${docCfg.checkFocus}
 
-Your task is to analyze the provided Bengali text and identify phrasing that sounds harsh or unnatural.
+Your task is to analyze the provided Bengali text and identify phrasing that sounds harsh, repetitive, awkward, or unnatural.
 
 INPUT TEXT:
 """${text}"""
 
-⚠️ **STRICT RULES:**
-1. **Word Indexing (Crucial):** 
-   - You must calculate the "position" based on a 0-based word index.
-   - Split the text by whitespace/newlines to count words.
+${BANGLA_CONTEXT_RULE}
 
-2. **euphonyImprovements**: Suggest changes if a phrase sounds harsh, repetitive, or unnatural.
-   - **Target Phrase (Crucial):** Make the "current" phrase as short and concise as possible (1-5 words). Avoid including the entire sentence; only include the specific words that need to be improved.
-
-⚠️ **LIMITS:** Return AT MOST 50 suggestions.
-
-3. **Output Format:**
-   - Return raw JSON only. NO Markdown code blocks.
-   - Values inside JSON must be in **Bengali**.
+⚠️ RULES:
+- Make the "current" phrase concise (1-5 words). Avoid copying the entire sentence.
+- Keep the original meaning intact while improving rhythm, clarity, and natural Bengali flow.
+- NEVER return a suggestion identical to "current".
+- Return AT MOST 50 suggestions. Return raw JSON only with Bengali explanations.
 
 OUTPUT JSON STRUCTURE:
 {
@@ -42,7 +37,8 @@ OUTPUT JSON STRUCTURE:
     {
       "current": "Target phrase/word",
       "suggestions": ["Better sounding alternative"],
-      "reason": "Why it is better (in Bangla)",
+      "reason": "কেন এটি আরও শ্রুতিমধুর (বাংলায়)",
+      "context": "আগের ও পরের শব্দসহ ৩-৬ শব্দের অংশ",
       "position": 0
     }
   ]
@@ -55,17 +51,18 @@ OUTPUT JSON STRUCTURE:
     const euph = rawJson?.euphonyImprovements || [];
 
     euph.forEach((err: any, idx: number) => {
+      if (!err?.current || !Array.isArray(err?.suggestions) || err.suggestions.length === 0) return;
       items.push({
         id: `euphony-${idx}`,
         moduleId: 'euphony',
         targetText: err.current,
-        replacementTexts: err.suggestions || [],
+        replacementTexts: err.suggestions,
         position: err.position || 0,
         reasonBn: err.reason || 'শ্রুতিমধুর নয়',
         severity: 'low',
         color: '#fce7f3',
-        apply: { oldText: err.current, newText: err.suggestions?.[0] || '', position: err.position || 0 },
-        meta: { original: err }
+        apply: { oldText: err.current, newText: err.suggestions[0] || '', position: err.position || 0 },
+        meta: { original: err, context: err.context }
       });
     });
 

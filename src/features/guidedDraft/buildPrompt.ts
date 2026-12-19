@@ -1,6 +1,7 @@
 // src/features/guidedDraft/buildPrompt.ts
 import type { DraftTemplate } from './templates';
 import type { DocType } from '@/prompts/core';
+import { getToneName } from '@/prompts/tone';
 
 export type GuidedDraftOptions = {
   docType: DocType; // generic/academic/official/marketing/social
@@ -12,9 +13,8 @@ export type GuidedDraftOptions = {
 type AnswerMap = Record<string, any>;
 
 const bnToneLabel = (tone?: string) => {
-  if (!tone) return 'প্রফেশনাল';
-  // তোমার TONE_OPTIONS অনুযায়ী চাইলে এখানে আরও mapping বসাতে পারো
-  return tone;
+  if (!tone) return 'পেশাদার ও আনুষ্ঠানিক';
+  return getToneName(tone);
 };
 
 const bnStyleLabel = (style?: 'none' | 'sadhu' | 'cholito') => {

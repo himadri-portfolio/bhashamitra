@@ -1,5 +1,6 @@
 // src/features/guidedDraft/service.ts
 import { callGeminiJson } from '@/services/api';
+import { GUIDED_DRAFT_SCHEMA } from '@/checks/schemas';
 import { buildGuidedDraftPrompt, GuidedDraftOptions } from './buildPrompt';
 import type { DraftTemplate } from './templates';
 import type { DraftBlock } from './renderHtml';
@@ -40,7 +41,8 @@ export const generateGuidedDraftPreview = async (
     result = await callGeminiJson(prompt, apiKey, model, {
       temperature: 0.3,
       maxOutputTokens: 8192,
-      timeoutMs: 60000
+      timeoutMs: 60000,
+      responseSchema: GUIDED_DRAFT_SCHEMA
     });
   } catch (err: any) {
     // keep original Bangla message from api.ts if any

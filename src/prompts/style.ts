@@ -27,10 +27,11 @@ INPUT TEXT:
 
 INSTRUCTIONS:
 1. Identify words that do not match the target style (${style}).
-2. Provide the corrected word in Bengali.
-3. **LIMIT**: Return maximum 50 conversions.
-4. **"current" field**: Must be an EXACT copy from input text.
-5. **"position" field**: 0-based word index.
+2. Provide the corrected word in Bengali. NEVER suggest a word identical to "current".
+3. LIMIT: Return maximum 50 conversions.
+4. "current" field: Must be an EXACT verbatim copy from INPUT TEXT.
+5. "context" field: Include an exact 3 to 6 word verbatim snippet from INPUT TEXT containing "current".
+6. "position" field: 0-based word index.
 
 OUTPUT FORMAT (JSON ONLY, No Markdown):
 {
@@ -38,7 +39,8 @@ OUTPUT FORMAT (JSON ONLY, No Markdown):
     {
       "current": "exact_word_match",
       "suggestion": "converted_word",
-      "type": "Verb/Pronoun/Conjunction",
+      "type": "ক্রিয়া/সর্বনাম/অব্যয়",
+      "context": "আগের ও পরের শব্দসহ ৩-৬ শব্দের অংশ",
       "position": 0
     }
   ]

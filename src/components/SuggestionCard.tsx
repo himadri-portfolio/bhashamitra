@@ -243,6 +243,9 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = (props) => {
               <Warning16Regular style={{ color: tokens.colorPaletteRedForeground1 }} />
               <Text weight="semibold">{(data as Correction).wrong}</Text>
             </div>
+            {(data as Correction).reason && (
+              <Caption1 className={styles.reason}>{(data as Correction).reason}</Caption1>
+            )}
             <div className={styles.suggestionGroup}>
               {(data as Correction).suggestions.map((s, j) => (
                 <Button

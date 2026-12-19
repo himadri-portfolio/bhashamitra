@@ -1,4 +1,5 @@
 // src/utils/dictionary.ts
+import { normalize } from './normalize';
 
 const DICT_KEY = 'bhasha_mitra_user_dict';
 
@@ -17,18 +18,26 @@ export const loadDictionary = (): Set<string> => {
   }
 };
 
+export const getDictionaryWords = (limit = 50): string[] => {
+  return Array.from(loadDictionary()).slice(0, limit);
+};
+
 /**
  * ডিকশনারিতে শব্দ যোগ করা
  */
 export const addToDictionary = (word: string): string[] => {
   const dict = loadDictionary();
-  const normalized = word.trim(); // শব্দ নরমাল করা
-  
-  if (normalized) {
-    dict.add(normalized);
-    saveDictionary(dict);
+  const clean = word.trim().normalize('NFC');
+  const norm = normalize(clean);
+
+  if (clean) {
+    const alreadyExists = Array.from(dict).some((item) => normalize(item) === norm);
+    if (!alreadyExists) {
+      dict.add(clean);
+      saveDictionary(dict);
+    }
   }
-  
+
   return Array.from(dict);
 };
 
@@ -37,22 +46,37 @@ export const addToDictionary = (word: string): string[] => {
  */
 export const removeFromDictionary = (word: string): string[] => {
   const dict = loadDictionary();
-  const normalized = word.trim();
-  
-  if (dict.has(normalized)) {
-    dict.delete(normalized);
+  const norm = normalize(word);
+
+  let changed = false;
+  for (const item of Array.from(dict)) {
+    if (item === word.trim() || normalize(item) === norm) {
+      dict.delete(item);
+      changed = true;
+    }
+  }
+
+  if (changed) {
     saveDictionary(dict);
   }
-  
+
   return Array.from(dict);
 };
 
 /**
- * শব্দ ডিকশনারিতে আছে কিনা চেক করা
+ * শব্দ ডিকশনারিতে আছে কিনা চেক করা (Unicode normalized match)
  */
 export const isInDictionary = (word: string, dict?: Set<string>): boolean => {
   const currentDict = dict || loadDictionary();
-  return currentDict.has(word.trim());
+  const clean = word.trim();
+  if (currentDict.has(clean)) return true;
+
+  const norm = normalize(clean);
+  if (!norm) return false;
+  for (const item of currentDict) {
+    if (normalize(item) === norm) return true;
+  }
+  return false;
 };
 
 /**

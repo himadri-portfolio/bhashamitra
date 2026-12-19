@@ -15,6 +15,8 @@ export interface User {
 export interface Correction {
   wrong: string;
   suggestions: string[];
+  reason?: string;
+  context?: string;
   position?: number;
 }
 
@@ -22,6 +24,7 @@ export interface ToneSuggestion {
   current: string;
   suggestion: string;
   reason: string;
+  context?: string;
   position?: number;
 }
 
@@ -29,6 +32,7 @@ export interface StyleSuggestion {
   current: string;
   suggestion: string;
   type: string;
+  context?: string;
   position?: number;
 }
 
@@ -36,6 +40,7 @@ export interface MixingCorrection {
   current: string;
   suggestion: string;
   type?: string;
+  context?: string;
   position?: number;
 }
 
@@ -58,6 +63,7 @@ export interface EuphonyImprovement {
   current: string;
   suggestions: string[];
   reason: string;
+  context?: string;
   position?: number;
 }
 

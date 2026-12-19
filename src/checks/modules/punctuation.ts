@@ -22,32 +22,26 @@ Your task is to analyze the provided Bengali text and identify punctuation error
 INPUT TEXT:
 """${text}"""
 
-⚠️ **STRICT RULES:**
-1. **Word Indexing (Crucial):** 
-   - You must calculate the "position" based on a 0-based word index.
-   - Split the text by whitespace/newlines to count words.
+⚠️ STRICT RULES:
+1. Word Indexing: Calculate "position" as a 0-based word index (splitting INPUT TEXT by whitespace).
+2. Punctuation Detection:
+   - Detect missing or incorrect sentence endings (। ? !), wrong commas, or incorrect spacing around punctuation.
+   - DO NOT report errors if punctuation is already present and correct.
+   - Ignore headings, titles, or bullet labels that intentionally omit punctuation.
+   - "currentSentence" MUST be an exact verbatim copy from INPUT TEXT (keep it <= 200 characters if possible, targeting only the affected clause/sentence).
+   - NEVER return a "correctedSentence" identical to "currentSentence".
 
-2. **Punctuation Detection:**
-   - Detect missing or incorrect sentence endings (। ? !). 
-   - Detect incorrect spacing (e.g., spaces before । or lack of space after ।).
-   - **DO NOT** report errors if the punctuation is already present and correctly placed.
-   - Ignore headers, bullet points, or titles that intentionally omit punctuation.
-   - Ensure "currentSentence" exactly matches the text segment from the input.
-
-⚠️ **LIMITS:** Return AT MOST 50 suggestions.
-
-3. **Output Format:**
-   - Return raw JSON only. NO Markdown code blocks.
-   - Values inside JSON must be in **Bengali**.
+⚠️ LIMITS: Return AT MOST 50 suggestions.
+- Return raw JSON only. All explanations must be in Bengali.
 
 OUTPUT JSON STRUCTURE:
 {
   "punctuationIssues": [
     {
       "issue": "ভুলের ধরণ (যেমন: দাড়ি নেই, অতিরিক্ত স্পেস)",
-      "currentSentence": "সংশ্লিষ্ট বাক্যটি (ইনপুট থেকে হুবহু, কোনো সংশোধন ছাড়াই)",
+      "currentSentence": "সংশ্লিষ্ট বাক্যটি (ইনপুট থেকে হুবহু)",
       "correctedSentence": "সঠিক বিরামচিহ্নসহ বাক্যটি",
-      "explanation": "কেন এটি ভুল (সংক্ষেপে বাংলা)",
+      "explanation": "কেন এটি ভুল (সংক্ষেপে বাংলায়)",
       "position": 0
     }
   ]
@@ -60,6 +54,7 @@ OUTPUT JSON STRUCTURE:
     const issues = rawJson?.punctuationIssues || [];
 
     issues.forEach((err: any, idx: number) => {
+      if (!err?.currentSentence || !err?.correctedSentence) return;
       items.push({
         id: `punctuation-${idx}`,
         moduleId: 'punctuation',

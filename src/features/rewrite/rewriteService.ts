@@ -1,5 +1,6 @@
 // src/features/rewrite/rewriteService.ts
 import { callGeminiJson } from '@/services/api';
+import { REWRITE_SCHEMA } from '@/checks/schemas';
 import { buildRewritePrompt, RewriteOptions } from './rewritePrompt';
 
 export interface RewriteResponse {
@@ -19,7 +20,8 @@ export const generateRewritePreview = async (
         const result = await callGeminiJson(prompt, apiKey, model, {
             temperature: 0.3,
             maxOutputTokens: 8192,
-            timeoutMs: 60000
+            timeoutMs: 60000,
+            responseSchema: REWRITE_SCHEMA
         });
 
         if (result && result.rewrittenText) {
