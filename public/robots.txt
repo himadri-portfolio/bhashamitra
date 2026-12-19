@@ -2,6 +2,12 @@ User-agent: *
 Allow: /
 
 Disallow: /partials/
+Disallow: /dashboard
 Disallow: /dashboard.html
+Disallow: /php-backend/
+Disallow: /taskpane
+Disallow: /taskpane.html
+Disallow: /commands
+Disallow: /commands.html
 
 Sitemap: https://bhashamitra.top/sitemap.xml
