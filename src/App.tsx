@@ -12,6 +12,7 @@ import { RewriteStudioPanel } from '@/components/RewriteStudio/RewriteStudioPane
 import { useGuidedDraft } from '@/hooks/useGuidedDraft';
 import { GuidedDraftPanel } from '@/components/GuidedDraft/GuidedDraftPanel';
 import { SettingsModal } from '@/components/SettingsModal';
+import { BijoyConverterModal } from '@/components/BijoyConverterModal';
 import { useSettingsContext } from '@/contexts/SettingsContext';
 import { useCheckEngine } from '@/hooks/useCheckEngine';
 import { TONE_OPTIONS, getToneName } from '@/prompts/tone';
@@ -46,7 +47,9 @@ import {
   Comment16Regular,
   Folder16Regular,
   Settings16Regular,
-  QuestionCircle16Regular
+  QuestionCircle16Regular,
+  ArrowSync16Regular,
+  Checkmark16Regular
 } from '@fluentui/react-icons';
 
 const PAGE_SIZE = 50;
@@ -56,6 +59,7 @@ function App() {
   const {
     user,
     authLoading,
+    authSubmitting,
     error: authError,
     login,
     register,
@@ -95,6 +99,7 @@ function App() {
     stopRun,
     handleReplace,
     handleManualReplace,
+    applyAllInCategory,
     dismissSuggestion,
     handleAddToDictionary,
     handleRemoveFromDictionary,
@@ -252,7 +257,7 @@ function App() {
       <LoginScreen
         onLogin={login}
         onRegister={register}
-        isLoading={authLoading}
+        isLoading={authSubmitting}
         error={authError}
       />
     );
@@ -482,7 +487,16 @@ function App() {
               </div>
             )}
 
-            {!isLoading && stats.totalWords > 0 && corrections.length === 0 && punctuationIssues.length === 0 && !languageStyleMixing && !message && (
+            {!isLoading &&
+              stats.totalWords > 0 &&
+              corrections.length === 0 &&
+              punctuationIssues.length === 0 &&
+              euphonyImprovements.length === 0 &&
+              toneSuggestions.length === 0 &&
+              styleSuggestions.length === 0 &&
+              !contentAnalysis &&
+              !languageStyleMixing &&
+              !message && (
               <EmptyState />
             )}
 
@@ -549,6 +563,18 @@ function App() {
                     <CounterBadge count={corrections.length} appearance="filled" color="danger" size="small" style={{ marginLeft: '8px' }} />
                   </AccordionHeader>
                   <AccordionPanel>
+                    {corrections.length > 1 && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+                        <Button
+                          size="small"
+                          appearance="secondary"
+                          icon={<Checkmark16Regular />}
+                          onClick={() => applyAllInCategory('spelling')}
+                        >
+                          সবগুলো প্রয়োগ করুন ({corrections.length})
+                        </Button>
+                      </div>
+                    )}
                     {corrections.slice(0, visibleCounts.spelling).map((c, i) => (
                       <SuggestionCard
                         key={`spelling-${i}`}
@@ -660,6 +686,18 @@ function App() {
                       <CounterBadge count={languageStyleMixing.corrections?.length || 0} appearance="filled" color="brand" size="small" style={{ marginLeft: '8px' }} />
                     </AccordionHeader>
                     <AccordionPanel>
+                      {languageStyleMixing.corrections && languageStyleMixing.corrections.length > 1 && (
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+                          <Button
+                            size="small"
+                            appearance="secondary"
+                            icon={<Checkmark16Regular />}
+                            onClick={() => applyAllInCategory('mixing')}
+                          >
+                            সবগুলো প্রয়োগ করুন ({languageStyleMixing.corrections.length})
+                          </Button>
+                        </div>
+                      )}
                       {languageStyleMixing.corrections?.slice(0, visibleCounts.mixing).map((c: any, i: number) => (
                         <SuggestionCard
                           key={`mixing-${i}`}
@@ -697,6 +735,18 @@ function App() {
                     <CounterBadge count={punctuationIssues.length} appearance="filled" color="important" size="small" style={{ marginLeft: '8px' }} />
                   </AccordionHeader>
                   <AccordionPanel>
+                    {punctuationIssues.length > 1 && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+                        <Button
+                          size="small"
+                          appearance="secondary"
+                          icon={<Checkmark16Regular />}
+                          onClick={() => applyAllInCategory('punctuation')}
+                        >
+                          সবগুলো প্রয়োগ করুন ({punctuationIssues.length})
+                        </Button>
+                      </div>
+                    )}
                     {punctuationIssues.slice(0, visibleCounts.punctuation).map((p, i) => (
                       <SuggestionCard
                         key={`punct-${i}`}
@@ -872,6 +922,14 @@ function App() {
                   </div>
                 </div>
 
+                <div className="option-item" onClick={() => setActiveModal('bijoyConverter')}>
+                  <div className="opt-icon"><ArrowSync16Regular /></div>
+                  <div>
+                    <div className="opt-title">বিজয় ↔ ইউনিকোড</div>
+                    <div className="opt-desc">SutonnyMJ থেকে ইউনিকোড রূপান্তর</div>
+                  </div>
+                </div>
+
                 <div className="option-item" onClick={() => setActiveModal('settings')}>
                   <div className="opt-icon"><Settings16Regular /></div>
                   <div>
@@ -902,6 +960,17 @@ function App() {
       {/* Settings Modal */}
       {activeModal === 'settings' && (
         <SettingsModal
+          onClose={() => setActiveModal('none')}
+          onShowMessage={(text, type) => {
+            setMessage({ text, type });
+            setTimeout(() => clearMessage(), 5000);
+          }}
+        />
+      )}
+
+      {/* Bijoy Converter Modal */}
+      {activeModal === 'bijoyConverter' && (
+        <BijoyConverterModal
           onClose={() => setActiveModal('none')}
           onShowMessage={(text, type) => {
             setMessage({ text, type });

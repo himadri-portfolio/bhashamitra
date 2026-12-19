@@ -282,7 +282,18 @@ const sliceByMiddleNWords = (text: string, n: number): string => {
   return t.slice(startIdx, endIdx).trim();
 };
 
-const buildQueryVariants = (raw: string): string[] => bmMakeSearchVariants(raw);
+const WORD_SEARCH_MAX_CHARS = 250;
+
+const buildQueryVariants = (raw: string): string[] =>
+  bmMakeSearchVariants(raw).filter((q) => q.length > 0 && q.length <= WORD_SEARCH_MAX_CHARS);
+
+const capTailQuery = (tail: string): string => {
+  const t = (tail || '').trim();
+  if (t.length <= WORD_SEARCH_MAX_CHARS) return t;
+  const sliced = t.slice(-WORD_SEARCH_MAX_CHARS).trim();
+  const firstSpace = sliced.indexOf(' ');
+  return firstSpace > 0 && firstSpace < 40 ? sliced.slice(firstSpace + 1).trim() : sliced;
+};
 
 /* -------------------------------------------------------------------------- */
 /*                       FIND RESULTS (STRICT / TOLERANT / ANCHOR)             */
@@ -344,7 +355,7 @@ const findByAnchors = async (
 
   const prefixRaw = stripEdgePunct(sliceByFirstNWords(rawText, prefixWords));
   const midRaw = use3Anchors ? stripEdgePunct(sliceByMiddleNWords(rawText, midWords)) : '';
-  const tailRaw = stripLeadingNoiseOnly(sliceByLastNWords(rawText, tailWords));
+  const tailRaw = capTailQuery(stripLeadingNoiseOnly(sliceByLastNWords(rawText, tailWords)));
 
   if (!tailRaw || tailRaw.length < 5) return null;
 
@@ -410,7 +421,7 @@ const findByAnchorsParagraphScoped = async (
   const prefixWords = words >= 18 ? 10 : 6;
 
   const prefixRaw = stripEdgePunct(sliceByFirstNWords(rawText, prefixWords));
-  const tailRaw = stripLeadingNoiseOnly(sliceByLastNWords(rawText, tailWords));
+  const tailRaw = capTailQuery(stripLeadingNoiseOnly(sliceByLastNWords(rawText, tailWords)));
 
   if (!tailRaw || tailRaw.length < 6) return null;
 
@@ -438,20 +449,22 @@ const findByAnchorsParagraphScoped = async (
     for (const idx of candidateIdx) {
       const p = items[idx];
 
-      const r1 = p.search(tailRaw, STRICT_SEARCH_OPTIONS);
-      r1.load('items');
-      await context.sync();
+      for (const q of buildQueryVariants(tailRaw)) {
+        const r1 = p.search(q, STRICT_SEARCH_OPTIONS);
+        r1.load('items');
+        await context.sync();
 
-      if (r1.items && r1.items.length > 0) {
-        return { scope: sc, results: r1, usedQuery: tailRaw, usedMode: 'anchor-paragraph' };
-      }
+        if (r1.items && r1.items.length > 0) {
+          return { scope: sc, results: r1, usedQuery: q, usedMode: 'anchor-paragraph' };
+        }
 
-      const r2 = p.search(tailRaw, SEARCH_OPTIONS);
-      r2.load('items');
-      await context.sync();
+        const r2 = p.search(q, SEARCH_OPTIONS);
+        r2.load('items');
+        await context.sync();
 
-      if (r2.items && r2.items.length > 0) {
-        return { scope: sc, results: r2, usedQuery: tailRaw, usedMode: 'anchor-paragraph' };
+        if (r2.items && r2.items.length > 0) {
+          return { scope: sc, results: r2, usedQuery: q, usedMode: 'anchor-paragraph' };
+        }
       }
     }
   }
@@ -568,8 +581,8 @@ const tryReplaceSentenceTailWithAnchors = async (
   const prefixWords = Number.isFinite(opts.prefixWords as number) ? (opts.prefixWords as number) : words >= 18 ? 10 : 6;
   const maxCandidates = Number.isFinite(opts.maxCandidates as number) ? (opts.maxCandidates as number) : 30;
 
-  const oldTailRaw = stripLeadingNoiseOnly(sliceByLastNWords(oldSentence, tailWords));
-  const newTailRaw = stripLeadingNoiseOnly(sliceByLastNWords(newSentence, tailWords));
+  const oldTailRaw = capTailQuery(stripLeadingNoiseOnly(sliceByLastNWords(oldSentence, tailWords)));
+  const newTailRaw = capTailQuery(stripLeadingNoiseOnly(sliceByLastNWords(newSentence, tailWords)));
   const prefixRaw = stripEdgePunct(sliceByFirstNWords(oldSentence, prefixWords));
 
   if (!oldTailRaw || !newTailRaw) return { success: false, message: 'Anchor tail তৈরি করা যায়নি।' };
@@ -735,7 +748,7 @@ export const highlightMultipleInWord = async (
 
         const variants = buildQueryVariants(cleanText);
 
-        // Full strict
+        // Full strict & tolerant only when variants fit Word's 255-char search limit
         for (const q of variants) {
           for (const sc of scopes) {
             const r = sc.scope.search(q, STRICT_SEARCH_OPTIONS);
@@ -744,7 +757,6 @@ export const highlightMultipleInWord = async (
           }
         }
 
-        // Full tolerant
         for (const q of variants) {
           for (const sc of scopes) {
             const r = sc.scope.search(q, SEARCH_OPTIONS);
@@ -753,9 +765,9 @@ export const highlightMultipleInWord = async (
           }
         }
 
-        // Anchor fallback only for long strings
-        if (shouldUseAnchorInBatch(cleanText)) {
-          const tail = stripLeadingNoiseOnly(sliceByLastNWords(cleanText, countWords(cleanText) >= 18 ? 10 : 6));
+        // Anchor fallback when full variants are absent (>250 chars) or string is long
+        if (variants.length === 0 || shouldUseAnchorInBatch(cleanText)) {
+          const tail = capTailQuery(stripLeadingNoiseOnly(sliceByLastNWords(cleanText, countWords(cleanText) >= 18 ? 10 : 6)));
           if (tail && tail.length >= 6) {
             const tailVariants = buildQueryVariants(tail);
 
@@ -1047,17 +1059,40 @@ export const getSelectionText = async (): Promise<string> => {
   }
 };
 
-export const replaceSelectionText = async (newText: string): Promise<{ success: boolean; message?: string }> => {
+export const replaceSelectionText = async (
+  newText: string,
+  fontName?: string
+): Promise<{ success: boolean; message?: string }> => {
   try {
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
-      selection.insertText(newText, Word.InsertLocation.replace);
+      const range = selection.insertText(newText, Word.InsertLocation.replace);
+      if (fontName) {
+        range.font.name = fontName;
+      }
       await context.sync();
     });
     return { success: true };
   } catch (error) {
     console.error('replaceSelectionText error:', error);
     return { success: false, message: 'সিলেকশন রিপ্লেস করা সম্ভব হয়নি।' };
+  }
+};
+
+export const getSelectionWithFont = async (): Promise<{ text: string; fontName: string }> => {
+  try {
+    return await Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      selection.load('text,font/name');
+      await context.sync();
+      return {
+        text: (selection.text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n'),
+        fontName: selection.font?.name || '',
+      };
+    });
+  } catch (error) {
+    console.error('getSelectionWithFont error:', error);
+    return { text: '', fontName: '' };
   }
 };
 

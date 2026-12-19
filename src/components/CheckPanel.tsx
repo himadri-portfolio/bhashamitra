@@ -132,6 +132,10 @@ const CheckPanel: React.FC<CheckPanelProps> = ({
     const { enabledMainModules, setEnabledMainModules, docType, setDocType } = useSettingsContext();
 
     const toggleModule = (id: CheckId) => {
+        if (id === 'content' && !isPro && !enabledMainModules[id]) {
+            onRequirePro();
+            return;
+        }
         setEnabledMainModules({
             ...enabledMainModules,
             [id]: !enabledMainModules[id]
@@ -144,6 +148,7 @@ const CheckPanel: React.FC<CheckPanelProps> = ({
             if (m.id === 'spelling' || m.id === 'punctuation') newModules[m.id as CheckId] = true;
             else newModules[m.id as CheckId] = false;
         });
+        newModules.content = false;
         setEnabledMainModules(newModules);
     };
 
@@ -152,6 +157,7 @@ const CheckPanel: React.FC<CheckPanelProps> = ({
         moduleRegistry.forEach(m => {
             newModules[m.id as CheckId] = true;
         });
+        newModules.content = isPro;
         setEnabledMainModules(newModules);
     };
 
@@ -194,6 +200,12 @@ const CheckPanel: React.FC<CheckPanelProps> = ({
                                 size="medium"
                             />
                         ))}
+                        <Checkbox
+                            label={isPro ? 'কনটেন্ট বিশ্লেষণ' : 'কনটেন্ট বিশ্লেষণ (PRO)'}
+                            checked={!!enabledMainModules.content}
+                            onChange={() => toggleModule('content')}
+                            size="medium"
+                        />
                     </div>
 
                     <div className={styles.selectorsGrid}>

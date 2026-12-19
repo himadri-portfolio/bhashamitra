@@ -1,11 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { callGeminiJson } from '@/services/api';
 import { getActiveModules } from '@/checks/registry';
+import { runLocalPunctuationPreChecks } from '@/checks/localPreChecks';
 import { getCacheKey, getCachedData, setCachedData } from '@/utils/cache';
 import { normalize } from '@/utils/normalize';
-import { replaceInWord } from '@/utils/word';
+import { replaceInWord, getTextFromWordWithSource, clearHighlights, replaceInSelection } from '@/utils/word';
 import { isInDictionary, loadDictionary, addToDictionary, removeFromDictionary } from '@/utils/dictionary';
-import { getTextFromWordWithSource, clearHighlights, replaceInSelection } from '@/utils/word';
 import type { CheckId, SuggestionItem } from '@/checks/types';
 import {
   Correction,
@@ -25,6 +25,79 @@ import { buildStylePrompt } from '@/prompts/style';
 const CHUNK_WORDS = 400;
 const LARGE_TEXT_THRESHOLD_WORDS = 800;
 
+interface TextChunk {
+  text: string;
+  startWordOffset: number;
+}
+
+const countWords = (text: string): number => {
+  if (!text) return 0;
+  const m = text.match(/\S+/g);
+  return m ? m.length : 0;
+};
+
+/**
+ * Split long documents into paragraph-aligned chunks up to `maxWords` each,
+ * preserving each chunk's starting 0-based word offset for accurate Word highlights.
+ */
+const splitTextIntoChunks = (text: string, maxWords: number = CHUNK_WORDS): TextChunk[] => {
+  const totalWords = countWords(text);
+  if (totalWords <= LARGE_TEXT_THRESHOLD_WORDS) {
+    return [{ text, startWordOffset: 0 }];
+  }
+
+  const paragraphs = text.split(/\n+/);
+  const chunks: TextChunk[] = [];
+
+  let currentParts: string[] = [];
+  let currentWords = 0;
+  let runningWordOffset = 0;
+  let chunkStartOffset = 0;
+
+  const flushChunk = () => {
+    if (currentParts.length === 0) return;
+    chunks.push({
+      text: currentParts.join('\n'),
+      startWordOffset: chunkStartOffset,
+    });
+    currentParts = [];
+    currentWords = 0;
+    chunkStartOffset = runningWordOffset;
+  };
+
+  for (const rawPara of paragraphs) {
+    const para = rawPara.trim();
+    if (!para) continue;
+
+    const pWords = countWords(para);
+    if (pWords > maxWords) {
+      flushChunk();
+      const tokens = para.split(/\s+/);
+      for (let i = 0; i < tokens.length; i += maxWords) {
+        const slice = tokens.slice(i, i + maxWords);
+        chunks.push({
+          text: slice.join(' '),
+          startWordOffset: runningWordOffset,
+        });
+        runningWordOffset += slice.length;
+      }
+      chunkStartOffset = runningWordOffset;
+      continue;
+    }
+
+    if (currentWords > 0 && currentWords + pWords > maxWords) {
+      flushChunk();
+    }
+
+    currentParts.push(para);
+    currentWords += pWords;
+    runningWordOffset += pWords;
+  }
+
+  flushChunk();
+  return chunks.length > 0 ? chunks : [{ text, startWordOffset: 0 }];
+};
+
 export const useCheckEngine = (
   apiKey: string,
   selectedModel: string,
@@ -37,7 +110,7 @@ export const useCheckEngine = (
 ) => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('');
-  
+
   const [corrections, setCorrections] = useState<Correction[]>([]);
   const [punctuationIssues, setPunctuationIssues] = useState<PunctuationIssue[]>([]);
   const [euphonyImprovements, setEuphonyImprovements] = useState<EuphonyImprovement[]>([]);
@@ -49,8 +122,7 @@ export const useCheckEngine = (
   const [message, setMessage] = useState<Message | null>(null);
   const [userDictionary, setUserDictionary] = useState<string[]>([]);
   const [inputMeta, setInputMeta] = useState<{ wordCount: number; source: 'selection' | 'body' }>({ wordCount: 0, source: 'body' });
-  
-  // Paragraph caching for performance
+
   const paragraphsCache = useRef<string[]>([]);
 
   useEffect(() => {
@@ -70,30 +142,32 @@ export const useCheckEngine = (
   }, []);
 
   const shouldShowSection = useCallback((id: CheckId) => {
-    if (!enabledMainModules[id]) return false;
     switch (id) {
-      case 'spelling': return corrections.length > 0;
-      case 'punctuation': return punctuationIssues.length > 0;
-      case 'mixing': return !!languageStyleMixing;
-      case 'euphony': return euphonyImprovements.length > 0;
-      case 'content': return !!contentAnalysis;
-      case 'tone': return toneSuggestions.length > 0;
-      case 'style': return styleSuggestions.length > 0;
+      case 'spelling': return !!enabledMainModules.spelling && corrections.length > 0;
+      case 'punctuation': return !!enabledMainModules.punctuation && punctuationIssues.length > 0;
+      case 'mixing': return !!enabledMainModules.mixing && !!languageStyleMixing;
+      case 'euphony': return !!enabledMainModules.euphony && euphonyImprovements.length > 0;
+      case 'content': return !!enabledMainModules.content && !!contentAnalysis;
+      case 'tone': return toneSuggestions.length > 0 && (!!selectedTone || !!enabledMainModules.tone);
+      case 'style': return styleSuggestions.length > 0 && (selectedStyle !== 'none' || !!enabledMainModules.style);
       default: return false;
     }
-  }, [enabledMainModules, corrections.length, punctuationIssues.length, languageStyleMixing, euphonyImprovements.length, contentAnalysis, toneSuggestions.length, styleSuggestions.length]);
+  }, [
+    enabledMainModules,
+    selectedTone,
+    selectedStyle,
+    corrections.length,
+    punctuationIssues.length,
+    languageStyleMixing,
+    euphonyImprovements.length,
+    contentAnalysis,
+    toneSuggestions.length,
+    styleSuggestions.length
+  ]);
 
   const runIdRef = useRef(0);
   const enabledMainModulesRef = useRef(enabledMainModules);
-  
-  // Sync latest modules into ref for async loops
   enabledMainModulesRef.current = enabledMainModules;
-
-  const countWords = (text: string): number => {
-    if (!text) return 0;
-    const m = text.match(/\S+/g);
-    return m ? m.length : 0;
-  };
 
   const getCostInfo = useCallback((wordCount: number, isBody: boolean) => {
     const active = getActiveModules(plan).filter(m => enabledMainModulesRef.current[m.id as CheckId] && (plan !== 'free' || !m.proOnly));
@@ -119,69 +193,132 @@ export const useCheckEngine = (
     setLoadingText('');
   }, []);
 
-  const performMainCheck = async (text: string) => {
+  const performMainCheck = useCallback(async (text: string, chunks: TextChunk[]) => {
     const activeModules = getActiveModules(plan).filter(m => enabledMainModulesRef.current[m.id as CheckId]);
     const currentRunId = runIdRef.current;
 
-    let allSuggestions: SuggestionItem[] = [];
+    const allSuggestions: SuggestionItem[] = [];
+    const totalSteps = activeModules.length * chunks.length;
+    let step = 0;
 
-    for (let i = 0; i < activeModules.length; i++) {
-      if (runIdRef.current !== currentRunId) return null; // Aborted
+    for (const chunk of chunks) {
+      if (runIdRef.current !== currentRunId) return null;
 
-      const mod = activeModules[i];
-      setLoadingText(`(${i + 1}/${activeModules.length}) ${mod.labelBn} চলছে...`);
+      for (const mod of activeModules) {
+        if (runIdRef.current !== currentRunId) return null;
+        step++;
 
-      const cacheKey = getCacheKey(text, {
-        moduleId: mod.id,
-        docType,
-        model: selectedModel,
-        promptVersion: mod.promptVersion
-      });
+        const chunkLabel = chunks.length > 1 ? ` (অংশ ${chunks.indexOf(chunk) + 1}/${chunks.length})` : '';
+        setLoadingText(`(${step}/${totalSteps}) ${mod.labelBn}${chunkLabel} চলছে...`);
 
-      const cachedData = getCachedData(cacheKey);
-      if (cachedData) {
-        allSuggestions.push(...cachedData);
-        continue;
-      }
+        const cacheKey = getCacheKey(chunk.text, {
+          moduleId: mod.id,
+          docType,
+          model: selectedModel,
+          promptVersion: mod.promptVersion
+        });
 
-      // Fetch from API
-      const prompt = mod.buildPrompt(text, { docType });
-      const rawResult = await callGeminiJson(prompt, apiKey, selectedModel, {
-        temperature: 0.1,
-        maxOutputTokens: 8192
-      });
+        let extracted = getCachedData(cacheKey) as SuggestionItem[] | null;
 
-      if (rawResult && runIdRef.current === currentRunId) {
-        const extracted = mod.parseResult(rawResult);
-        setCachedData(cacheKey, extracted);
-        allSuggestions.push(...extracted);
+        if (!extracted) {
+          const prompt = mod.buildPrompt(chunk.text, { docType });
+          const rawResult = await callGeminiJson(prompt, apiKey, selectedModel, {
+            temperature: 0.1,
+            maxOutputTokens: 8192
+          });
+
+          if (rawResult && runIdRef.current === currentRunId) {
+            extracted = mod.parseResult(rawResult);
+            setCachedData(cacheKey, extracted);
+          }
+        }
+
+        if (extracted && runIdRef.current === currentRunId) {
+          const offset = chunk.startWordOffset;
+          const adjusted = offset === 0
+            ? extracted
+            : extracted.map((item) => {
+                const nextPos = (item.position || 0) + offset;
+                const orig = item.meta?.original
+                  ? { ...item.meta.original, position: ((item.meta.original.position ?? 0) + offset) }
+                  : undefined;
+                return {
+                  ...item,
+                  position: nextPos,
+                  apply: { ...item.apply, position: nextPos },
+                  meta: { ...item.meta, original: orig },
+                };
+              });
+          allSuggestions.push(...adjusted);
+        }
       }
     }
 
     if (runIdRef.current !== currentRunId) return null;
 
-    // Filter Dictionary
     const spellItems = allSuggestions.filter(s => s.moduleId === 'spelling');
     const punctItems = allSuggestions.filter(s => s.moduleId === 'punctuation');
     const euphItems = allSuggestions.filter(s => s.moduleId === 'euphony');
     const mixItems = allSuggestions.filter(s => s.moduleId === 'mixing');
 
-    const spellingResults: Correction[] = spellItems
-      .filter(s => !isInDictionary(s.targetText))
-      .map(s => s.meta.original as Correction);
+    const seenSpell = new Set<string>();
+    const spellingResults: Correction[] = [];
+    for (const s of spellItems) {
+      if (!s.targetText || isInDictionary(s.targetText)) continue;
+      const dedupeKey = `${normalize(s.targetText)}@${s.position ?? 0}`;
+      if (seenSpell.has(dedupeKey)) continue;
+      seenSpell.add(dedupeKey);
+      spellingResults.push(s.meta.original as Correction);
+    }
 
-    const punctuationResults: PunctuationIssue[] = punctItems.map(s => s.meta.original as PunctuationIssue);
-    const euphonyResults: EuphonyImprovement[] = euphItems.map(s => s.meta.original as EuphonyImprovement);
+    // Merge 0-cost deterministic punctuation pre-checks with AI results (deduplicated)
+    const aiPunct = punctItems.map(s => s.meta.original as PunctuationIssue).filter(p => p?.currentSentence);
+    const localPunct = (plan === 'pro' && enabledMainModulesRef.current.punctuation)
+      ? runLocalPunctuationPreChecks(text)
+      : [];
+
+    const seenPunct = new Set<string>();
+    const punctuationResults: PunctuationIssue[] = [];
+    for (const p of [...localPunct, ...aiPunct]) {
+      const k = normalize(p.currentSentence);
+      if (!k || seenPunct.has(k)) continue;
+      seenPunct.add(k);
+      punctuationResults.push(p);
+    }
+
+    const seenEuph = new Set<string>();
+    const euphonyResults: EuphonyImprovement[] = [];
+    for (const e of euphItems) {
+      const orig = e.meta.original as EuphonyImprovement;
+      if (!orig?.current) continue;
+      const k = `${normalize(orig.current)}@${orig.position ?? 0}`;
+      if (seenEuph.has(k)) continue;
+      seenEuph.add(k);
+      euphonyResults.push(orig);
+    }
 
     let mixingResults: StyleMixing | null = null;
     if (mixItems.length > 0) {
       const firstMeta = mixItems[0].meta;
-      mixingResults = {
-        detected: firstMeta.globalDetected || true,
-        recommendedStyle: firstMeta.globalRecommendedStyle || '',
-        reason: firstMeta.globalReason || '',
-        corrections: mixItems.map(s => s.meta.original as any)
-      } as StyleMixing;
+      const seenMix = new Set<string>();
+      const mixCorrections = mixItems
+        .map(s => s.meta.original as any)
+        .filter((c) => {
+          if (!c?.current) return false;
+          const k = `${normalize(c.current)}@${c.position ?? 0}`;
+          if (seenMix.has(k)) return false;
+          seenMix.add(k);
+          return true;
+        });
+
+      if (mixCorrections.length > 0) {
+        mixingResults = {
+          detected: firstMeta.globalDetected ?? true,
+          recommendedStyle: firstMeta.globalRecommendedStyle || '',
+          reason: firstMeta.globalReason || '',
+          corrections: mixCorrections
+        } as StyleMixing;
+      }
     }
 
     setCorrections(spellingResults);
@@ -192,59 +329,77 @@ export const useCheckEngine = (
     const words = countWords(text);
     const errCount = spellingResults.length + punctuationResults.length + euphonyResults.length + (mixingResults?.corrections?.length || 0);
 
-    const newStats = {
+    setStats({
       totalWords: words,
       errorCount: errCount,
       accuracy: words === 0 ? 100 : Math.max(0, Math.floor(((words - errCount) / words) * 100))
-    };
-    setStats(newStats);
+    });
 
     return { spelling: spellingResults, punctuation: punctuationResults, euphony: euphonyResults, mixing: mixingResults };
-  };
+  }, [apiKey, docType, plan, selectedModel]);
 
-  const performToneCheck = async (text: string) => {
+  const performToneCheck = useCallback(async (chunks: TextChunk[]) => {
     if (plan !== 'pro' || !selectedTone) return [];
-    const cacheKey = getCacheKey(text, { moduleId: 'tone', docType, tone: selectedTone, model: selectedModel, promptVersion: '1.0' });
-    const cached = getCachedData(cacheKey);
-    let result = cached;
-    if (!result) {
-      const prompt = buildTonePrompt(text, selectedTone);
-      result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
-      if (result && result.toneConversions?.length > 0) setCachedData(cacheKey, result);
-    }
-    const suggestions = (result?.toneConversions || []).map((t: any) => ({ ...t, position: t.position ?? 0 }));
-    setToneSuggestions(suggestions);
-    return suggestions;
-  };
+    const combined: ToneSuggestion[] = [];
 
-  const performStyleCheck = async (text: string) => {
+    for (const chunk of chunks) {
+      const cacheKey = getCacheKey(chunk.text, { moduleId: 'tone', docType, tone: selectedTone, model: selectedModel, promptVersion: '1.0' });
+      let result = getCachedData(cacheKey);
+      if (!result) {
+        const prompt = buildTonePrompt(chunk.text, selectedTone);
+        result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
+        if (result && result.toneConversions?.length > 0) setCachedData(cacheKey, result);
+      }
+      const list = (result?.toneConversions || []).map((t: any) => ({
+        ...t,
+        position: (t.position ?? 0) + chunk.startWordOffset
+      }));
+      combined.push(...list);
+    }
+
+    setToneSuggestions(combined);
+    return combined;
+  }, [apiKey, docType, plan, selectedModel, selectedTone]);
+
+  const performStyleCheck = useCallback(async (chunks: TextChunk[]) => {
     if (plan !== 'pro' || selectedStyle === 'none') return [];
-    const cacheKey = getCacheKey(text, { moduleId: 'style', docType, style: selectedStyle, model: selectedModel, promptVersion: '1.0' });
-    const cached = getCachedData(cacheKey);
-    let result = cached;
-    if (!result) {
-      const prompt = buildStylePrompt(text, selectedStyle);
-      result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
-      if (result && result.styleConversions?.length > 0) setCachedData(cacheKey, result);
-    }
-    const suggestions = (result?.styleConversions || []).map((s: any) => ({ ...s, position: s.position ?? 0 }));
-    setStyleSuggestions(suggestions);
-    return suggestions;
-  };
+    const combined: StyleSuggestion[] = [];
 
-  const analyzeContentLogic = async (text: string) => {
+    for (const chunk of chunks) {
+      const cacheKey = getCacheKey(chunk.text, { moduleId: 'style', docType, style: selectedStyle, model: selectedModel, promptVersion: '1.0' });
+      let result = getCachedData(cacheKey);
+      if (!result) {
+        const prompt = buildStylePrompt(chunk.text, selectedStyle);
+        result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.2, maxOutputTokens: 8192 });
+        if (result && result.styleConversions?.length > 0) setCachedData(cacheKey, result);
+      }
+      const list = (result?.styleConversions || []).map((s: any) => ({
+        ...s,
+        position: (s.position ?? 0) + chunk.startWordOffset
+      }));
+      combined.push(...list);
+    }
+
+    setStyleSuggestions(combined);
+    return combined;
+  }, [apiKey, docType, plan, selectedModel, selectedStyle]);
+
+  const analyzeContentLogic = useCallback(async (text: string) => {
     if (plan !== 'pro') return;
-    const cacheKey = getCacheKey(text, { moduleId: 'content', docType, model: selectedModel, promptVersion: '1.0' });
-    const cached = getCachedData(cacheKey);
-    let result = cached;
+    // Content analysis evaluates overall structure; cap input to first ~1500 words for speed & token safety
+    const words = text.trim().split(/\s+/);
+    const sampleText = words.length > 1500 ? words.slice(0, 1500).join(' ') : text;
+
+    const cacheKey = getCacheKey(sampleText, { moduleId: 'content', docType, model: selectedModel, promptVersion: '1.0' });
+    let result = getCachedData(cacheKey);
     if (!result) {
       const cfg = DOC_TYPE_CONFIG[docType];
-      const prompt = `Role: ${cfg.roleInstruction}\nTask: Analyze content briefly.\nINPUT: """${text}"""\nOUTPUT JSON: { "contentType": "...", "description": "...", "missingElements": [], "suggestions": [] }`;
-      result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.4, maxOutputTokens: 8192 });
+      const prompt = `Role: ${cfg.roleInstruction}\nTask: Analyze the provided Bengali content briefly and respond in Bengali.\nINPUT: """${sampleText}"""\nOUTPUT JSON: { "contentType": "...", "description": "...", "missingElements": [], "suggestions": [] }`;
+      result = await callGeminiJson(prompt, apiKey, selectedModel, { temperature: 0.4, maxOutputTokens: 4096 });
       if (result) setCachedData(cacheKey, result);
     }
     setContentAnalysis(result);
-  };
+  }, [apiKey, docType, plan, selectedModel]);
 
   const checkSpelling = useCallback(async () => {
     const currentRunId = ++runIdRef.current;
@@ -267,7 +422,6 @@ export const useCheckEngine = (
         return;
       }
 
-      // Populate paragraph cache for faster anchor searches later
       try {
         await Word.run(async (context) => {
           const body = context.document.body;
@@ -281,13 +435,15 @@ export const useCheckEngine = (
       }
 
       if (currentRunId !== runIdRef.current) return;
-      setInputMeta({ wordCount: countWords(meta.text), source: meta.source });
+      const wordCount = countWords(meta.text);
+      setInputMeta({ wordCount, source: meta.source });
 
-      // Run parallel checks for secondary modules
-      const checkTasks: Promise<any>[] = [performMainCheck(meta.text)];
-      if (enabledMainModules.tone || selectedTone) checkTasks.push(performToneCheck(meta.text));
-      if (enabledMainModules.style || selectedStyle !== 'none') checkTasks.push(performStyleCheck(meta.text));
-      if (enabledMainModules.content) checkTasks.push(analyzeContentLogic(meta.text));
+      const chunks = splitTextIntoChunks(meta.text, CHUNK_WORDS);
+
+      const checkTasks: Promise<any>[] = [performMainCheck(meta.text, chunks)];
+      if (selectedTone) checkTasks.push(performToneCheck(chunks));
+      if (selectedStyle !== 'none') checkTasks.push(performStyleCheck(chunks));
+      if (enabledMainModulesRef.current.content) checkTasks.push(analyzeContentLogic(meta.text));
 
       await Promise.all(checkTasks);
 
@@ -304,7 +460,7 @@ export const useCheckEngine = (
         setLoadingText('');
       }
     }
-  }, [performMainCheck, selectedTone, selectedStyle, docType, enabledMainModules, showMessage]);
+  }, [performMainCheck, performToneCheck, performStyleCheck, analyzeContentLogic, selectedTone, selectedStyle, showMessage]);
 
   const cleanSuggestionsAfterReplace = useCallback((oldText: string) => {
     const target = normalize(oldText.trim());
@@ -313,6 +469,8 @@ export const useCheckEngine = (
     setCorrections(prev => prev.filter(c => isNotMatch(c.wrong)));
     setEuphonyImprovements(prev => prev.filter(e => isNotMatch(e.current)));
     setPunctuationIssues(prev => prev.filter(p => isNotMatch(p.currentSentence)));
+    setToneSuggestions(prev => prev.filter(t => isNotMatch(t.current)));
+    setStyleSuggestions(prev => prev.filter(s => isNotMatch(s.current)));
 
     setLanguageStyleMixing(prev => {
       if (!prev || !(prev as any).corrections) return prev;
@@ -345,6 +503,50 @@ export const useCheckEngine = (
     }
   }, [showMessage, cleanSuggestionsAfterReplace]);
 
+  const applyAllInCategory = useCallback(async (category: 'spelling' | 'punctuation' | 'mixing') => {
+    let pairs: Array<{ oldText: string; newText: string; position?: number }> = [];
+
+    if (category === 'spelling') {
+      pairs = corrections
+        .filter(c => c.wrong && c.suggestions?.[0])
+        .map(c => ({ oldText: c.wrong, newText: c.suggestions[0], position: c.position }));
+    } else if (category === 'punctuation') {
+      pairs = punctuationIssues
+        .filter(p => p.currentSentence && p.correctedSentence)
+        .map(p => ({ oldText: p.currentSentence, newText: p.correctedSentence, position: p.position }));
+    } else if (category === 'mixing' && languageStyleMixing?.corrections) {
+      pairs = languageStyleMixing.corrections
+        .filter((m: any) => m.current && m.suggestion)
+        .map((m: any) => ({ oldText: m.current, newText: m.suggestion, position: m.position }));
+    }
+
+    if (pairs.length === 0) return;
+
+    let applied = 0;
+    let skipped = 0;
+
+    for (const item of pairs) {
+      const res = await replaceInWord(item.oldText, item.newText, item.position);
+      if (res.success) {
+        applied++;
+        cleanSuggestionsAfterReplace(item.oldText);
+      } else {
+        skipped++;
+      }
+    }
+
+    if (applied > 0) {
+      showMessage(
+        skipped > 0
+          ? `${applied}টি সংশোধন প্রয়োগ হয়েছে (${skipped}টি পাওয়া যায়নি)`
+          : `সবগুলো (${applied}টি) সংশোধন প্রয়োগ হয়েছে ✓`,
+        'success'
+      );
+    } else {
+      showMessage('কোনো সংশোধন প্রয়োগ করা যায়নি।', 'error');
+    }
+  }, [corrections, punctuationIssues, languageStyleMixing, cleanSuggestionsAfterReplace, showMessage]);
+
   const dismissSuggestion = useCallback((
     type: 'spelling' | 'tone' | 'style' | 'mixing' | 'punct' | 'euphony',
     textToDismiss: string
@@ -354,6 +556,8 @@ export const useCheckEngine = (
 
     switch (type) {
       case 'spelling': setCorrections(prev => prev.filter(c => isNotMatch(c.wrong))); break;
+      case 'tone': setToneSuggestions(prev => prev.filter(t => isNotMatch(t.current))); break;
+      case 'style': setStyleSuggestions(prev => prev.filter(s => isNotMatch(s.current))); break;
       case 'mixing':
         setLanguageStyleMixing(prev => {
           if (!prev || !(prev as any).corrections) return prev;
@@ -380,6 +584,7 @@ export const useCheckEngine = (
     getCostInfo,
     handleReplace,
     handleManualReplace,
+    applyAllInCategory,
     dismissSuggestion,
     countWords,
     userDictionary,

@@ -24,7 +24,7 @@ export const useSettings = () => {
   const [supportedModels, setSupportedModels] = useState<any[]>([
     { id: 'gemini-2.5-flash', displayName: 'Gemini 2.5 Flash' },
     { id: 'gemini-2.5-flash-lite', displayName: 'Gemini 2.5 Flash Lite' },
-    { id: 'gemini-2.0-flash', displayName: 'Gemini 2.0 Flash' }
+    { id: 'gemini-2.5-pro', displayName: 'Gemini 2.5 Pro' }
   ]);
   const [isRefreshingModels, setIsRefreshingModels] = useState(false);
   const [showAdvancedModels, setShowAdvancedModels] = useState(false);

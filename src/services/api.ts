@@ -132,6 +132,15 @@ export const registerUser = async (name: string, email: string, pass: string): P
 /**
  * Get current user profile and plan
  */
+export class ApiError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 export const getMe = async (token: string): Promise<AuthResponse['user']> => {
   try {
     const response = await fetchWithTimeout(
@@ -149,7 +158,7 @@ export const getMe = async (token: string): Promise<AuthResponse['user']> => {
     const { json } = await readJsonFromResponse(response);
 
     if (!response.ok) {
-      throw new Error(json?.message || 'প্রোফাইল তথ্য আনা যায়নি।');
+      throw new ApiError(json?.message || 'প্রোফাইল তথ্য আনা যায়নি।', response.status);
     }
 
     return json.user;
@@ -240,6 +249,23 @@ export const callGeminiJson = async (
       // Dynamic maxOutputTokens (higher for retries if truncation detected)
       const maxTokens = (options.maxOutputTokens || 2048) * Math.pow(2, attempt);
 
+      const generationConfig: Record<string, any> = {
+        temperature: options.temperature ?? 0.1,
+        topP: 0.95,
+        topK: 40,
+        maxOutputTokens: Math.min(maxTokens, 8192),
+        responseMimeType: 'application/json',
+        candidateCount: 1
+      };
+
+      // Gemini 2.5 Flash allows thinkingBudget: 0 (fast & prevents token exhaustion);
+      // Gemini 2.5 Pro requires >= 128 and rejects 0 with HTTP 400.
+      if (selectedModel.startsWith('gemini-2.5-pro')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 128 };
+      } else if (selectedModel.startsWith('gemini-2.5-')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const response = await fetchWithTimeout(
         url,
         {
@@ -247,14 +273,7 @@ export const callGeminiJson = async (
           headers,
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: options.temperature ?? 0.1,
-              topP: 0.95,
-              topK: 40,
-              maxOutputTokens: Math.min(maxTokens, 8192),
-              responseMimeType: 'application/json',
-              candidateCount: 1
-            }
+            generationConfig
           }),
           // Hardening (most of these are defaults but explicit is better)
           referrerPolicy: 'no-referrer',

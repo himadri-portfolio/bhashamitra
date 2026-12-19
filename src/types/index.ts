@@ -89,6 +89,7 @@ export type ModalType =
   | 'doctype'
   | 'mainMenu'
   | 'dictionary'
+  | 'bijoyConverter'
   | 'licenseRedeem';
 
 export interface DocTypeConfig {

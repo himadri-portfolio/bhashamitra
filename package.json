@@ -43,6 +43,7 @@
   "dependencies": {
     "@fluentui/react-components": "^9.73.0",
     "@fluentui/react-icons": "^2.0.319",
+    "@kovapdf/bijoy-unicode": "^1.0.1",
     "@types/office-js": "^1.0.376",
     "core-js": "^3.35.0",
     "react": "^18.2.0",

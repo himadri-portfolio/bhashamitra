@@ -34,12 +34,14 @@ export const parseAIResponse = (raw: string): any | null => {
 /**
  * Extract text content from Gemini API response
  */
-export const extractTextFromGeminiResponse = (data: any): string => { // Fixed: Added 'data' as parameter name and typed it as 'any'
+export const extractTextFromGeminiResponse = (data: any): string => {
   const parts = data?.candidates?.[0]?.content?.parts;
   if (!Array.isArray(parts)) return '';
-  
+
+  // Exclude Gemini 2.5/3 reasoning ("thought") parts so they never corrupt JSON parsing
   return parts
-    .map((p: any) => p.text ?? '')
+    .filter((p: any) => !p?.thought && typeof p?.text === 'string')
+    .map((p: any) => p.text)
     .join('')
     .trim();
 };
