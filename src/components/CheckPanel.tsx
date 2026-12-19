@@ -205,6 +205,7 @@ const CheckPanel: React.FC<CheckPanelProps> = ({
                             checked={!!enabledMainModules.content}
                             onChange={() => toggleModule('content')}
                             size="medium"
+                            style={{ gridColumn: '1 / -1' }}
                         />
                     </div>
 

@@ -551,6 +551,17 @@ function App() {
                         </ul>
                       </div>
                     ) : null}
+
+                    {contentAnalysis.suggestions?.length ? (
+                      <div className="analysis-card suggestion-analysis">
+                        <h3>💡 উন্নতির পরামর্শ</h3>
+                        <ul>
+                          {contentAnalysis.suggestions.map((s, i) => (
+                            <li key={i}>{s}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </AccordionPanel>
                 </AccordionItem>
               )}

@@ -551,7 +551,7 @@ body {
 }
 
 .stat-card .lbl {
-  font-size: 8px;
+  font-size: 11px;
   color: #6b7280;
   margin-top: 2px;
 }
@@ -744,6 +744,7 @@ body {
 
 .footer p {
   margin: 0;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.9);
 }
 
@@ -759,7 +760,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 1000;
   padding: 16px;
   animation: fadeIn 0.3s ease;
 }
@@ -1078,6 +1079,7 @@ body {
   padding: 12px 15px 12px 45px;
   border: 2px solid #e5e7eb;
   border-radius: 10px;
+  font-family: inherit;
   font-size: 15px;
   transition: all 0.3s ease;
   outline: none;
