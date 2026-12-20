@@ -1,4 +1,4 @@
-import { Env, HttpError, jsonResponse, readJsonBody, requireAdmin } from './_shared';
+import { Env, HttpError, jsonResponse, logAdminAction, readJsonBody, requireAdmin } from './_shared';
 
 interface SetPlanBody {
   userId?: number;
@@ -48,6 +48,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   )
     .bind(userId)
     .first();
+
+  await logAdminAction(
+    env,
+    'plan_updated',
+    (user as { email?: string } | null)?.email || `user#${userId}`,
+    `plan=${plan}, revokeLicenses=${plan === 'free' && revokeLicenses}`
+  );
 
   return jsonResponse({
     message: 'Plan updated successfully',

@@ -1,4 +1,4 @@
-import { Env, HttpError, jsonResponse, readJsonBody, requireAdmin } from './_shared';
+import { Env, HttpError, jsonResponse, logAdminAction, readJsonBody, requireAdmin } from './_shared';
 
 interface IssueBody {
   id?: number;
@@ -19,6 +19,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (data.revoked !== undefined) {
     const revoked = data.revoked ? 1 : 0;
     await env.DB.prepare('UPDATE license_keys SET revoked = ? WHERE id = ?').bind(revoked, id).run();
+    await logAdminAction(
+      env,
+      revoked ? 'license_revoked' : 'license_unrevoked',
+      `license#${id}`,
+      `revoked=${revoked}`
+    );
     return jsonResponse({ message: revoked ? 'Key revoked' : 'Key un-revoked' });
   }
 
@@ -41,6 +47,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   )
     .bind(issuedTo, notes, id)
     .run();
+
+  await logAdminAction(env, 'license_issued', issuedTo, `license#${id}${notes ? ` (${notes})` : ''}`);
 
   return jsonResponse({ message: `License issued to ${issuedTo}` });
 };

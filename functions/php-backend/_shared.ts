@@ -293,3 +293,24 @@ export function generatePlainLicenseKey(): string {
   }
   return `BM-PRO-${parts.join('-')}`;
 }
+
+export async function logAdminAction(
+  env: Env,
+  action: string,
+  target?: string | null,
+  details?: string | null
+): Promise<void> {
+  try {
+    await env.DB.prepare(
+      'INSERT INTO admin_audit_logs (action, target, details) VALUES (?, ?, ?)'
+    )
+      .bind(
+        action.slice(0, 80),
+        target ? target.slice(0, 180) : null,
+        details ? details.slice(0, 400) : null
+      )
+      .run();
+  } catch {
+    // Non-blocking audit logging
+  }
+}

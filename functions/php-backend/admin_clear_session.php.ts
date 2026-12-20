@@ -2,6 +2,7 @@ import {
   Env,
   HttpError,
   jsonResponse,
+  logAdminAction,
   readJsonBody,
   requireAdmin,
 } from './_shared';
@@ -29,6 +30,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!res.meta?.changes) {
     throw new HttpError(404, 'User not found');
   }
+
+  await logAdminAction(env, 'session_cleared', `user#${userId}`, 'Admin cleared active session token');
 
   return jsonResponse({ ok: true, message: 'User login session cleared' });
 };

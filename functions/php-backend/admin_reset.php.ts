@@ -4,6 +4,7 @@ import {
   hashPassword,
   isValidEmail,
   jsonResponse,
+  logAdminAction,
   readJsonBody,
   requireAdmin,
 } from './_shared';
@@ -38,6 +39,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!res.meta?.changes) {
     throw new HttpError(404, 'User not found');
   }
+
+  await logAdminAction(env, 'password_reset', email, 'Admin reset user password');
 
   return jsonResponse({ message: 'Password reset successful' });
 };

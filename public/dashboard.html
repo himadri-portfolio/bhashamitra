@@ -478,6 +478,10 @@
             <span>Feedback Queue</span>
             <span class="meta" id="feedbackCount">0</span>
           </button>
+          <button class="tab" data-tab="audit">
+            <span>Audit Log</span>
+            <span class="meta" id="auditCount">—</span>
+          </button>
           <button class="tab" data-tab="reset">
             <span>Reset Password</span>
             <span class="meta">Support</span>
@@ -794,6 +798,55 @@
           </div>
         </div>
 
+        <!-- TAB: AUDIT LOG -->
+        <div class="card-body" id="tab-audit" style="display:none;">
+          <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:12px; align-items:flex-end;">
+            <div style="flex: 2 1 240px;">
+              <label for="auditSearch">Search Audit Logs (অ্যাকশন / টার্গেট / বিবরণ)</label>
+              <input id="auditSearch" type="text" placeholder="Search email, order, notice or action…" />
+            </div>
+            <div style="flex: 0 1 200px;">
+              <label for="auditActionFilter">Action Type</label>
+              <select id="auditActionFilter">
+                <option value="">All Actions</option>
+                <option value="order_approved">order_approved</option>
+                <option value="order_rejected">order_rejected</option>
+                <option value="plan_updated">plan_updated</option>
+                <option value="license_issued">license_issued</option>
+                <option value="license_revoked">license_revoked</option>
+                <option value="license_unrevoked">license_unrevoked</option>
+                <option value="password_reset">password_reset</option>
+                <option value="session_cleared">session_cleared</option>
+                <option value="user_deleted">user_deleted</option>
+                <option value="notice_created">notice_created</option>
+                <option value="notice_activated">notice_activated</option>
+                <option value="notice_paused">notice_paused</option>
+                <option value="notice_deleted">notice_deleted</option>
+              </select>
+            </div>
+            <div style="flex: 0 0 auto;">
+              <button class="btn ghost" id="btnExportAudit">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:65px;">ID</th>
+                  <th style="width:170px;">Action</th>
+                  <th style="min-width:190px;">Target</th>
+                  <th style="min-width:260px;">Details</th>
+                  <th style="width:170px;">Time (UTC)</th>
+                </tr>
+              </thead>
+              <tbody id="auditTbody">
+                <tr><td colspan="5" class="muted">Loading audit logs…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- TAB: RESET PASSWORD -->
         <div class="card-body" id="tab-reset" style="display:none;">
           <div class="row" style="gap:12px;">
@@ -855,6 +908,7 @@
               <li><code>POST /admin_issue_license.php</code> — কাস্টমার ইস্যু ও revoke/un-revoke</li>
               <li><code>GET /admin_reveal_license.php?id=ID</code> — এনক্রিপ্টেড কি ডিক্রিপ্ট ও কপি</li>
               <li><code>POST /admin_backfill_licenses.php</code> — পুরোনো কি ব্যাকফিল</li>
+              <li><code>GET /admin_audit_logs.php</code> — অ্যাডমিন অ্যাকশন অডিট লগ</li>
             </ul>
           </div>
         </div>
@@ -953,6 +1007,7 @@
     let allNotices = [];
     let allFeedback = [];
     let fbCounts = { open: 0, resolved: 0 };
+    let allAuditLogs = [];
 
     let allLicenses = [];
     let licensesLoaded = false;
@@ -962,6 +1017,7 @@
     let licSearchTimer = null;
     let orderSearchTimer = null;
     let fbSearchTimer = null;
+    let auditSearchTimer = null;
 
     const safeTrim = (v) => (v || '').trim();
     const getApiBase = () => safeTrim($('apiBase').value).replace(/\/+$/, '');
@@ -1112,10 +1168,11 @@ License Key: ${key}
 
     const setTab = (tab) => {
       document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-      ['orders', 'users', 'licenses', 'notices', 'feedback', 'reset', 'help'].forEach(t => {
+      ['orders', 'users', 'licenses', 'notices', 'feedback', 'audit', 'reset', 'help'].forEach(t => {
         $('tab-' + t).style.display = t === tab ? 'block' : 'none';
       });
       if (tab === 'licenses' && !licensesLoaded) refreshLicenses();
+      if (tab === 'audit') refreshAuditLogs();
     };
 
     document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
@@ -1789,6 +1846,71 @@ License Key: ${key}
       }
     };
 
+    const refreshAuditLogs = async (rethrow = false) => {
+      const action = $('auditActionFilter').value;
+      const search = safeTrim($('auditSearch').value);
+      try {
+        const res = await fetchJson(
+          `${getApiBase()}/admin_audit_logs.php?action=${encodeURIComponent(action)}&search=${encodeURIComponent(search)}&limit=200`,
+          { method: 'GET', headers: authHeaders() }
+        );
+        allAuditLogs = Array.isArray(res.logs) ? res.logs : [];
+        $('auditCount').textContent = String(allAuditLogs.length);
+        renderAuditLogs();
+      } catch (e) {
+        if (rethrow) throw e;
+        showToast('Audit log load failed', e.message, 'error');
+      }
+    };
+
+    const renderAuditLogs = () => {
+      const tbody = $('auditTbody');
+      tbody.innerHTML = '';
+
+      if (allAuditLogs.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No audit log entries yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const item of allAuditLogs) {
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = `#${item.id}`;
+        tr.appendChild(tdId);
+
+        const tdAct = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-issued';
+        badge.textContent = item.action || '—';
+        tdAct.appendChild(badge);
+        tr.appendChild(tdAct);
+
+        const tdTarget = document.createElement('td');
+        tdTarget.className = 'email';
+        tdTarget.textContent = item.target || '—';
+        tr.appendChild(tdTarget);
+
+        const tdDet = document.createElement('td');
+        tdDet.className = 'muted';
+        tdDet.textContent = item.details || '—';
+        tr.appendChild(tdDet);
+
+        const tdTime = document.createElement('td');
+        tdTime.className = 'muted';
+        tdTime.textContent = item.created_at || '—';
+        tr.appendChild(tdTime);
+
+        tbody.appendChild(tr);
+      }
+    };
+
     const refreshAll = async (rethrow = false) => {
       try {
         setLoading(true);
@@ -1798,7 +1920,8 @@ License Key: ${key}
           refreshUsers(rethrow),
           refreshLicenses(rethrow),
           refreshNotices(rethrow),
-          refreshFeedback(rethrow)
+          refreshFeedback(rethrow),
+          refreshAuditLogs(rethrow)
         ]);
       } finally {
         setSpinner('refreshSpin', false);
@@ -2214,6 +2337,19 @@ License Key: ${key}
         `bhashamitra_feedback_${Date.now()}.csv`,
         ['id', 'email', 'category', 'app_version', 'original_word', 'suggested_word', 'details', 'status', 'admin_note', 'created_at', 'resolved_at'],
         allFeedback.map(f => [f.id, f.email || '', f.category, f.app_version || '', f.original_word || '', f.suggested_word || '', f.details, f.status, f.admin_note || '', f.created_at, f.resolved_at || ''])
+      );
+    });
+
+    $('auditSearch').addEventListener('input', () => {
+      clearTimeout(auditSearchTimer);
+      auditSearchTimer = setTimeout(refreshAuditLogs, 260);
+    });
+    $('auditActionFilter').addEventListener('change', refreshAuditLogs);
+    $('btnExportAudit').addEventListener('click', () => {
+      downloadCsv(
+        `bhashamitra_audit_logs_${Date.now()}.csv`,
+        ['id', 'action', 'target', 'details', 'created_at'],
+        allAuditLogs.map(a => [a.id, a.action || '', a.target || '', a.details || '', a.created_at || ''])
       );
     });
 

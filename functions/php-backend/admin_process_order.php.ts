@@ -5,6 +5,7 @@ import {
   encryptLicenseKey,
   generatePlainLicenseKey,
   jsonResponse,
+  logAdminAction,
   readJsonBody,
   requireAdmin,
   sha256Hex,
@@ -74,6 +75,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (!upd.meta?.changes) {
       throw new HttpError(409, 'Order was already processed');
     }
+    await logAdminAction(
+      env,
+      'order_rejected',
+      order.email,
+      `order#${orderId}, TrxID=${order.trx_id}${adminNote ? `, note=${adminNote}` : ''}`
+    );
     return jsonResponse({ ok: true, order_id: orderId, status: 'rejected', message: 'Order rejected' });
   }
 
@@ -158,6 +165,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!licChanged || !orderChanged) {
     throw new HttpError(409, 'অর্ডার বা লাইসেন্স কি একই সময়ে অন্যত্র ব্যবহৃত হয়েছে—অনুগ্রহ করে রিফ্রেশ করে আবার চেষ্টা করুন।');
   }
+
+  await logAdminAction(
+    env,
+    'order_approved',
+    order.email,
+    `order#${orderId}, TrxID=${order.trx_id}, license#${licenseId}, autoPro=${Boolean(existingUser)}`
+  );
 
   return jsonResponse({
     ok: true,

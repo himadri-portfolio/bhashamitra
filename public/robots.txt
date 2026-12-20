@@ -4,6 +4,8 @@ Allow: /
 Disallow: /partials/
 Disallow: /dashboard
 Disallow: /dashboard.html
+Disallow: /account
+Disallow: /account.html
 Disallow: /php-backend/
 Disallow: /taskpane
 Disallow: /taskpane.html

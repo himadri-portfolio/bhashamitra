@@ -2,6 +2,7 @@ import {
   Env,
   HttpError,
   jsonResponse,
+  logAdminAction,
   readJsonBody,
   requireAdmin,
 } from './_shared';
@@ -48,6 +49,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (!upd.meta?.changes) {
       throw new HttpError(404, 'Announcement not found');
     }
+    await logAdminAction(
+      env,
+      active ? 'notice_activated' : 'notice_paused',
+      `notice#${id}`,
+      `is_active=${active}`
+    );
     return jsonResponse({ ok: true, message: active ? 'Notice activated' : 'Notice paused' });
   }
 
@@ -77,10 +84,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     .bind(title, message, type, targetPlan, ctaLabel || null, ctaUrl || null)
     .run();
 
+  const noticeId = Number(res.meta?.last_row_id || 0);
+  await logAdminAction(env, 'notice_created', `notice#${noticeId}`, `${type} / ${targetPlan}: ${title}`);
+
   return jsonResponse(
     {
       ok: true,
-      id: Number(res.meta?.last_row_id || 0),
+      id: noticeId,
       message: 'Live notice published!',
     },
     201
@@ -100,6 +110,8 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
   if (!del.meta?.changes) {
     throw new HttpError(404, 'Announcement not found');
   }
+
+  await logAdminAction(env, 'notice_deleted', `notice#${id}`, 'Admin deleted notice');
 
   return jsonResponse({ ok: true, message: 'Notice deleted' });
 };

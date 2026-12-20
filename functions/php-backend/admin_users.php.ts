@@ -1,4 +1,4 @@
-import { Env, HttpError, jsonResponse, requireAdmin } from './_shared';
+import { Env, HttpError, jsonResponse, logAdminAction, requireAdmin } from './_shared';
 
 interface UserJoinRow {
   id: number;
@@ -78,6 +78,8 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
   if (!deleteRes.meta?.changes) {
     throw new HttpError(404, 'User not found');
   }
+
+  await logAdminAction(env, 'user_deleted', `user#${userId}`, 'Admin deleted user account');
 
   return jsonResponse({ message: 'User deleted' });
 };
