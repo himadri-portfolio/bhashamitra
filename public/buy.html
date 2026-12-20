@@ -329,9 +329,61 @@
 
                         <div class="flex items-start gap-6">
                             <div class="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0 shadow-lg leading-none">২</div>
-                            <div>
-                                <h3 class="font-bold text-xl text-gray-800 mb-2">পেমেন্ট পরবর্তী ভেরিফিকেশন ও অ্যাক্টিভেশন</h3>
-                                <p class="text-gray-600 leading-relaxed">পেমেন্ট যাচাই সম্পন্ন হওয়ার পর স্বল্প সময়ের মধ্যেই আপনার লাইসেন্স/অ্যাক্টিভেশন পাঠানো হবে। কোনো বিলম্ব হলে <a href="/contact" class="text-emerald-600 font-bold hover:underline">যোগাযোগ পেজ</a> বা <a href="/support" class="text-emerald-600 font-bold hover:underline">হেল্প ও ফিডব্যাক</a>-এর মাধ্যমে আমাদের জানান।</p>
+                            <div class="flex-grow">
+                                <h3 class="font-bold text-xl text-gray-800 mb-2">পেমেন্ট তথ্য জমা দিন (দ্রুত প্রো অ্যাক্টিভেশন)</h3>
+                                <p class="text-gray-600 leading-relaxed mb-6">৳৪৯৯ সেন্ড মানি করার পর নিচের ফর্মে আপনার ইমেইল ও ট্রানজ্যাকশন আইডি (TrxID) দিন। আপনার ভাষা মিত্র অ্যাকাউন্ট ইমেইলটি দিলে যাচাই শেষে সাথে সাথেই Pro অ্যাক্টিভ হয়ে যাবে ও লাইসেন্স কি পাঠানো হবে।</p>
+
+                                <form id="orderForm" class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-6 space-y-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label for="orderName" class="block text-sm font-bold text-gray-700 mb-1.5">আপনার নাম *</label>
+                                            <input type="text" id="orderName" required placeholder="যেমন: তানভীর আহমেদ"
+                                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+                                        </div>
+                                        <div>
+                                            <label for="orderEmail" class="block text-sm font-bold text-gray-700 mb-1.5">ভাষা মিত্র ইমেইল *</label>
+                                            <input type="email" id="orderEmail" required placeholder="example@gmail.com"
+                                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <div>
+                                            <label for="orderMethod" class="block text-sm font-bold text-gray-700 mb-1.5">পেমেন্ট মাধ্যম *</label>
+                                            <select id="orderMethod" required
+                                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm">
+                                                <option value="bkash">বিকাশ (bKash)</option>
+                                                <option value="nagad">নগদ (Nagad)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="orderLast4" class="block text-sm font-bold text-gray-700 mb-1.5">প্রেরক নম্বরের শেষ ৪ ডিজিট *</label>
+                                            <input type="text" id="orderLast4" required maxlength="4" inputmode="numeric" placeholder="যেমন: 4521"
+                                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+                                        </div>
+                                        <div>
+                                            <label for="orderTrxId" class="block text-sm font-bold text-gray-700 mb-1.5">ট্রানজ্যাকশন আইডি (TrxID) *</label>
+                                            <input type="text" id="orderTrxId" required placeholder="যেমন: BKA9X7Y2Z1"
+                                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm uppercase font-mono" />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="orderNote" class="block text-sm font-bold text-gray-700 mb-1.5">অতিরিক্ত তথ্য (ঐচ্ছিক)</label>
+                                        <input type="text" id="orderNote" maxlength="300" placeholder="কোনো বিশেষ বার্তা থাকলে লিখুন"
+                                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+                                    </div>
+
+                                    <div id="orderError" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium"></div>
+                                    <div id="orderSuccess" class="hidden p-4 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-900 text-sm font-medium"></div>
+
+                                    <button type="submit" id="orderSubmitBtn"
+                                        class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition text-sm">
+                                        পেমেন্ট তথ্য জমা দিন (৳৪৯৯)
+                                    </button>
+                                </form>
+
+                                <p class="text-gray-500 text-xs mt-4">কোনো বিলম্ব বা সমস্যা হলে <a href="/contact" class="text-emerald-600 font-bold hover:underline">যোগাযোগ পেজ</a> বা <a href="/support" class="text-emerald-600 font-bold hover:underline">হেল্প ও ফিডব্যাক</a>-এর মাধ্যমে আমাদের জানান।</p>
                             </div>
                         </div>
                     </div>
@@ -414,6 +466,58 @@
         </div>
     </div>
     <script src="assets/js/main.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var form = document.getElementById('orderForm');
+            if (!form) return;
+
+            var btn = document.getElementById('orderSubmitBtn');
+            var errBox = document.getElementById('orderError');
+            var okBox = document.getElementById('orderSuccess');
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                errBox.classList.add('hidden');
+                okBox.classList.add('hidden');
+
+                var payload = {
+                    name: document.getElementById('orderName').value.trim(),
+                    email: document.getElementById('orderEmail').value.trim(),
+                    payment_method: document.getElementById('orderMethod').value,
+                    sender_last4: document.getElementById('orderLast4').value.trim(),
+                    trx_id: document.getElementById('orderTrxId').value.trim(),
+                    customer_note: document.getElementById('orderNote').value.trim()
+                };
+
+                var origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'জমা হচ্ছে...';
+                btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+                try {
+                    var res = await fetch('/php-backend/submit_order.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    var json = await res.json().catch(function () { return {}; });
+                    if (!res.ok) {
+                        throw new Error(json.message || 'পেমেন্ট তথ্য জমা দেওয়া যায়নি।');
+                    }
+                    okBox.textContent = json.message || 'ধন্যবাদ! আপনার পেমেন্ট তথ্য সফলভাবে জমা হয়েছে।';
+                    okBox.classList.remove('hidden');
+                    form.reset();
+                } catch (err) {
+                    errBox.textContent = (err && err.message) ? err.message : 'সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+                    errBox.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>

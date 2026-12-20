@@ -276,3 +276,20 @@ export async function decryptLicenseKey(
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
+
+const LICENSE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Generate a single BM-PRO-XXXX-XXXX-XXXX-XXXX license key. */
+export function generatePlainLicenseKey(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const parts: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    let part = '';
+    for (let j = 0; j < 4; j++) {
+      part += LICENSE_ALPHABET[bytes[i * 4 + j] & 31];
+    }
+    parts.push(part);
+  }
+  return `BM-PRO-${parts.join('-')}`;
+}

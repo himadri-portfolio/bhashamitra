@@ -2,6 +2,7 @@ import {
   Env,
   HttpError,
   encryptLicenseKey,
+  generatePlainLicenseKey,
   jsonResponse,
   readJsonBody,
   requireAdmin,
@@ -10,22 +11,6 @@ import {
 
 interface GenerateBody {
   count?: number;
-}
-
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-function generatePlainKey(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  const parts: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    let part = '';
-    for (let j = 0; j < 4; j++) {
-      part += ALPHABET[bytes[i * 4 + j] & 31];
-    }
-    parts.push(part);
-  }
-  return `BM-PRO-${parts.join('-')}`;
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -53,7 +38,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   while (generated.length < count && attempts < maxAttempts) {
     attempts++;
-    const key = generatePlainKey();
+    const key = generatePlainLicenseKey();
     if (seen.has(key)) continue;
     seen.add(key);
 

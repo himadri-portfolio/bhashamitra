@@ -272,11 +272,14 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 10px;
       padding: 14px 16px 0;
     }
-    @media (max-width: 760px) {
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .kpi-card {
@@ -455,7 +458,11 @@
         </div>
 
         <div class="tabs" id="navTabs" style="display:none;">
-          <button class="tab active" data-tab="users">
+          <button class="tab active" data-tab="orders">
+            <span>Orders Queue</span>
+            <span class="meta" id="ordersCount">0</span>
+          </button>
+          <button class="tab" data-tab="users">
             <span>Users</span>
             <span class="meta" id="usersCount">—</span>
           </button>
@@ -493,6 +500,11 @@
         <!-- LIVE KPI STRIP -->
         <div class="kpi-grid">
           <div class="kpi-card">
+            <div class="kpi-label">Pending Orders</div>
+            <div class="kpi-val" id="kpiPendingOrders">0</div>
+            <div class="kpi-sub" id="kpiOrderTotals">Approved: 0</div>
+          </div>
+          <div class="kpi-card">
             <div class="kpi-label">মোট ইউজার (Users)</div>
             <div class="kpi-val" id="kpiUsers">0</div>
             <div class="kpi-sub" id="kpiUserSplit">Free: 0 • Pro: 0</div>
@@ -511,6 +523,45 @@
             <div class="kpi-label">Issued / Redeemed</div>
             <div class="kpi-val" id="kpiUsedKeys">—</div>
             <div class="kpi-sub" id="kpiRevokedKeys">Revoked: —</div>
+          </div>
+        </div>
+
+        <!-- TAB: ORDERS QUEUE -->
+        <div class="card-body" id="tab-orders" style="display:none;">
+          <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:12px; align-items:flex-end;">
+            <div style="flex: 2 1 260px;">
+              <label for="orderSearch">Search Orders (TrxID / ইমেইল / নাম / শেষ ৪ ডিজিট)</label>
+              <input id="orderSearch" type="text" placeholder="Search TrxID, email, name or last4…" />
+            </div>
+            <div style="flex: 0 1 160px;">
+              <label for="orderStatusFilter">Status Filter</label>
+              <select id="orderStatusFilter">
+                <option value="">All (Pending First)</option>
+                <option value="pending">Pending Only</option>
+                <option value="approved">Approved Only</option>
+                <option value="rejected">Rejected Only</option>
+              </select>
+            </div>
+            <div style="flex: 0 0 auto;">
+              <button class="btn ghost" id="btnExportOrders">Export Orders CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:70px;">Order</th>
+                  <th style="min-width:190px;">Customer & Account</th>
+                  <th style="min-width:190px;">Payment / TrxID</th>
+                  <th style="width:105px;">Status</th>
+                  <th style="min-width:210px;">1-Click Activation & Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTbody">
+                <tr><td colspan="5" class="muted">Loading orders…</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -665,6 +716,9 @@
           <h3 style="margin:16px 0 8px; color:#064e3b; font-size:15px;">Active Admin Endpoints</h3>
           <div class="help">
             <ul>
+              <li><code>GET /admin_get_orders.php</code> — পেমেন্ট TrxID অর্ডার তালিকা</li>
+              <li><code>POST /admin_process_order.php</code> — ১-ক্লিক অর্ডার Approve (কি ইস্যু + অটো Pro) বা Reject</li>
+              <li><code>POST /submit_order.php</code> — পাবলিক <code>/buy</code> পেমেন্ট সাবমিশন এন্ডপয়েন্ট</li>
               <li><code>GET /admin_users.php</code> — ইউজার ও রিডিমড লাইসেন্স তালিকা</li>
               <li><code>DELETE /admin_users.php?id=ID</code> — ইউজার ডিলিট</li>
               <li><code>POST /admin_set_plan.php</code> — ম্যানুয়ালি <code>free</code> / <code>pro</code> আপডেট</li>
@@ -685,6 +739,30 @@
       </div>
     </div>
   </div>
+
+  <!-- APPROVAL RESULT MODAL -->
+  <dialog id="approveDialog" class="bm-modal">
+    <div class="modal-head">
+      <span>Order Approved & Activated</span>
+      <button type="button" class="btn ghost small" id="approveCloseTop">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="approveSummary" style="font-size:13px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:10px 12px; border-radius:10px; margin-bottom:12px;"></div>
+      <div class="field">
+        <label for="approveKeyOut">Issued License Key</label>
+        <input id="approveKeyOut" type="text" readonly style="font-family:monospace; font-weight:700;" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="approveMsgOut">Ready Bengali Reply (ইমেইল/WhatsApp-এ পাঠান)</label>
+        <textarea id="approveMsgOut" rows="8" readonly style="font-size:12px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="approveCopyKeyBtn">Copy Key Only</button>
+      <button type="button" class="btn primary" id="approveCopyMsgBtn">Copy Bengali Reply</button>
+      <button type="button" class="btn ghost" id="approveCloseBtn">Done</button>
+    </div>
+  </dialog>
 
   <!-- ISSUE LICENSE MODAL -->
   <dialog id="issueDialog" class="bm-modal">
@@ -743,12 +821,16 @@
     let filteredUsers = [];
     let usersPage = 1;
 
+    let allOrders = [];
+    let orderCounts = { pending: 0, approved: 0, rejected: 0 };
+
     let allLicenses = [];
     let licensesLoaded = false;
     let licPage = 1;
 
     let toastTimer = null;
     let licSearchTimer = null;
+    let orderSearchTimer = null;
 
     const safeTrim = (v) => (v || '').trim();
     const getApiBase = () => safeTrim($('apiBase').value).replace(/\/+$/, '');
@@ -899,7 +981,7 @@ License Key: ${key}
 
     const setTab = (tab) => {
       document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-      ['users', 'licenses', 'reset', 'help'].forEach(t => {
+      ['orders', 'users', 'licenses', 'reset', 'help'].forEach(t => {
         $('tab-' + t).style.display = t === tab ? 'block' : 'none';
       });
       if (tab === 'licenses' && !licensesLoaded) refreshLicenses();
@@ -912,6 +994,11 @@ License Key: ${key}
       const pro = allUsers.filter(u => u.plan === 'pro').length;
       const free = total - pro;
       const pct = total > 0 ? ((pro / total) * 100).toFixed(1) : '0';
+
+      $('ordersCount').textContent = String(orderCounts.pending || 0);
+      $('kpiPendingOrders').textContent = String(orderCounts.pending || 0);
+      $('kpiPendingOrders').style.color = orderCounts.pending > 0 ? '#b45309' : 'var(--text)';
+      $('kpiOrderTotals').textContent = `Approved: ${orderCounts.approved || 0} • Rejected: ${orderCounts.rejected || 0}`;
 
       $('usersCount').textContent = String(total);
       $('kpiUsers').textContent = String(total);
@@ -1121,11 +1208,191 @@ License Key: ${key}
       }
     };
 
+    const refreshOrders = async (rethrow = false) => {
+      const search = safeTrim($('orderSearch').value);
+      const status = $('orderStatusFilter').value;
+      try {
+        const res = await fetchJson(
+          `${getApiBase()}/admin_get_orders.php?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`,
+          { method: 'GET', headers: authHeaders() }
+        );
+        allOrders = Array.isArray(res.orders) ? res.orders : [];
+        if (res.counts) orderCounts = res.counts;
+        updateKpis();
+        renderOrders();
+      } catch (e) {
+        if (rethrow) throw e;
+        showToast('Orders load failed', e.message, 'error');
+      }
+    };
+
+    const renderOrders = () => {
+      const tbody = $('ordersTbody');
+      tbody.innerHTML = '';
+
+      if (allOrders.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No payment orders found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const o of allOrders) {
+        const tr = document.createElement('tr');
+
+        // Order ID + Date
+        const tdId = document.createElement('td');
+        const idBold = document.createElement('div');
+        idBold.style.fontWeight = '800';
+        idBold.textContent = `#${o.id}`;
+        tdId.appendChild(idBold);
+        const dt = document.createElement('div');
+        dt.className = 'muted';
+        dt.style.fontSize = '10px';
+        dt.textContent = (o.created_at || '').slice(0, 16);
+        tdId.appendChild(dt);
+        tr.appendChild(tdId);
+
+        // Customer + Account status
+        const tdCust = document.createElement('td');
+        const custName = document.createElement('div');
+        custName.style.fontWeight = '700';
+        custName.textContent = o.name || '';
+        tdCust.appendChild(custName);
+        const custEmail = document.createElement('div');
+        custEmail.className = 'email';
+        custEmail.textContent = o.email || '';
+        tdCust.appendChild(custEmail);
+        const accMeta = document.createElement('div');
+        accMeta.className = 'muted';
+        accMeta.style.fontSize = '11px';
+        accMeta.style.marginTop = '3px';
+        accMeta.textContent = o.existing_user_id
+          ? `Registered Account (${(o.existing_user_plan || 'free').toUpperCase()})`
+          : 'Not registered yet (Will issue key)';
+        tdCust.appendChild(accMeta);
+        tr.appendChild(tdCust);
+
+        // Payment details
+        const tdPay = document.createElement('td');
+        const payTop = document.createElement('div');
+        payTop.style.fontWeight = '700';
+        payTop.textContent = `${(o.payment_method || '').toUpperCase()} • ৳${o.amount || 499} • ****${o.sender_last4}`;
+        tdPay.appendChild(payTop);
+        const trx = document.createElement('code');
+        trx.style.fontSize = '12px';
+        trx.textContent = `TrxID: ${o.trx_id}`;
+        tdPay.appendChild(trx);
+        if (o.customer_note) {
+          const noteDiv = document.createElement('div');
+          noteDiv.className = 'muted';
+          noteDiv.style.fontSize = '11px';
+          noteDiv.style.marginTop = '3px';
+          noteDiv.textContent = `Note: ${o.customer_note}`;
+          tdPay.appendChild(noteDiv);
+        }
+        tr.appendChild(tdPay);
+
+        // Status
+        const tdSt = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (
+          o.status === 'approved' ? 'badge-pro' : (o.status === 'rejected' ? 'badge-revoked' : 'badge-issued')
+        );
+        badge.textContent = (o.status || '').toUpperCase();
+        tdSt.appendChild(badge);
+        if (o.admin_note) {
+          const an = document.createElement('div');
+          an.className = 'muted';
+          an.style.fontSize = '10px';
+          an.style.marginTop = '4px';
+          an.textContent = o.admin_note;
+          tdSt.appendChild(an);
+        }
+        tr.appendChild(tdSt);
+
+        // Actions
+        const tdAct = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions-wrap';
+
+        if (o.status === 'pending') {
+          wrap.appendChild(makeBtn('Approve & Activate', 'primary small', () => processOrder(o, 'approve')));
+          wrap.appendChild(makeBtn('Reject', 'danger small', () => processOrder(o, 'reject')));
+        } else if (o.status === 'approved' && o.issued_license_id) {
+          if (o.masked_key) {
+            const kDiv = document.createElement('div');
+            kDiv.style.width = '100%';
+            kDiv.style.fontSize = '11px';
+            kDiv.style.fontFamily = 'monospace';
+            kDiv.textContent = o.masked_key;
+            wrap.appendChild(kDiv);
+          }
+          wrap.appendChild(makeBtn('Copy Key', 'ghost small', () => revealAndCopy(o.issued_license_id, false, o.name)));
+          wrap.appendChild(makeBtn('Copy Msg (BN)', 'info small', () => revealAndCopy(o.issued_license_id, true, o.name)));
+        } else {
+          const span = document.createElement('span');
+          span.className = 'muted';
+          span.textContent = o.processed_at || 'Closed';
+          wrap.appendChild(span);
+        }
+
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      }
+    };
+
+    const processOrder = async (order, action) => {
+      let adminNote = '';
+      if (action === 'approve') {
+        const extra = order.existing_user_id
+          ? 'ইউজারের অ্যাকাউন্টটি সাথে সাথেই PRO করে দেওয়া হবে ও লাইসেন্স কি তৈরি হবে।'
+          : 'লাইসেন্স কি ইস্যু করা হবে (পরে ইউজার রিডিম করবেন)।';
+        if (!confirm(`Order #${order.id} অনুমোদন করবেন?\n\nEmail: ${order.email}\nTrxID: ${order.trx_id}\n\n${extra}`)) return;
+      } else {
+        const reason = prompt(`Order #${order.id} (${order.trx_id}) রিজেক্ট করার কারণ লিখুন (ঐচ্ছিক):`, 'TrxID mismatch / Payment not found');
+        if (reason === null) return;
+        adminNote = reason.trim();
+      }
+
+      try {
+        setLoading(true);
+        const res = await fetchJson(`${getApiBase()}/admin_process_order.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ orderId: order.id, action, adminNote })
+        }, 25000);
+
+        if (action === 'approve' && res && res.license_key) {
+          const statusNote = res.auto_activated_user
+            ? `সফল! ${res.customer_email}-এর অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে PRO হয়ে গেছে এবং নিচের কি-টি সংযুক্ত হয়েছে:`
+            : `সফল! ${res.customer_email}-এর নামে নতুন লাইসেন্স কি ইস্যু হয়েছে (ইউজারের এখনো অ্যাকাউন্ট না থাকায় ইমেইলে কি ও নির্দেশনা পাঠিয়ে দিন):`;
+          $('approveSummary').textContent = statusNote;
+          $('approveKeyOut').value = res.license_key;
+          $('approveMsgOut').value = buildActivationMessageBN(res.customer_name, res.license_key);
+          $('approveDialog').showModal();
+        } else {
+          showToast('Updated', (res && res.message) ? res.message : 'Order updated', 'info');
+        }
+
+        await refreshAll();
+      } catch (e) {
+        showToast('Order action failed', e.message || 'Unknown error', 'error', 6500);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     const refreshAll = async (rethrow = false) => {
       try {
         setLoading(true);
         setSpinner('refreshSpin', true);
-        await Promise.all([refreshUsers(rethrow), refreshLicenses(rethrow)]);
+        await Promise.all([refreshOrders(rethrow), refreshUsers(rethrow), refreshLicenses(rethrow)]);
       } finally {
         setSpinner('refreshSpin', false);
         setLoading(false);
@@ -1454,7 +1721,7 @@ License Key: ${key}
         $('btnLogout').style.display = 'inline-flex';
         $('shell').classList.remove('unauth');
 
-        setTab('users');
+        setTab(orderCounts.pending > 0 ? 'orders' : 'users');
         showToast('Success', 'Authenticated & Dashboard loaded', 'success');
       } catch (e) {
         showToast('Login failed', e.message || 'Unknown error', 'error', 6500);
@@ -1513,6 +1780,24 @@ License Key: ${key}
       $('showResetPass').checked = true;
       copyText(out, 'অস্থায়ী পাসওয়ার্ড তৈরি ও কপি হয়েছে।');
     });
+
+    $('orderSearch').addEventListener('input', () => {
+      clearTimeout(orderSearchTimer);
+      orderSearchTimer = setTimeout(refreshOrders, 260);
+    });
+    $('orderStatusFilter').addEventListener('change', refreshOrders);
+    $('btnExportOrders').addEventListener('click', () => {
+      downloadCsv(
+        `bhashamitra_orders_${Date.now()}.csv`,
+        ['id', 'name', 'email', 'payment_method', 'sender_last4', 'trx_id', 'amount', 'status', 'masked_key', 'admin_note', 'created_at', 'processed_at'],
+        allOrders.map(o => [o.id, o.name, o.email, o.payment_method, o.sender_last4, o.trx_id, o.amount, o.status, o.masked_key || '', o.admin_note || '', o.created_at, o.processed_at || ''])
+      );
+    });
+
+    $('approveCloseTop').addEventListener('click', () => $('approveDialog').close());
+    $('approveCloseBtn').addEventListener('click', () => $('approveDialog').close());
+    $('approveCopyKeyBtn').addEventListener('click', () => copyText($('approveKeyOut').value, 'License key copied!'));
+    $('approveCopyMsgBtn').addEventListener('click', () => copyText($('approveMsgOut').value, 'বাংলা কনফার্মেশন মেসেজ কপি হয়েছে!'));
 
     $('issueCancelTop').addEventListener('click', () => $('issueDialog').close());
     $('issueCancelBtn').addEventListener('click', () => $('issueDialog').close());
