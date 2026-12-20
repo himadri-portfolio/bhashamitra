@@ -96,7 +96,19 @@ export type ModalType =
   | 'mainMenu'
   | 'dictionary'
   | 'bijoyConverter'
-  | 'licenseRedeem';
+  | 'licenseRedeem'
+  | 'feedback';
+
+export interface Announcement {
+  id: number;
+  title: string;
+  message: string;
+  type: 'info' | 'update' | 'warning';
+  target_plan: 'all' | 'free' | 'pro';
+  cta_label?: string | null;
+  cta_url?: string | null;
+  created_at: string;
+}
 
 export interface DocTypeConfig {
   label: string;

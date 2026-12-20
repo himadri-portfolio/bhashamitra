@@ -5,7 +5,7 @@ import { DictionaryPanel } from '@/components/DictionaryPanel';
 import { BMSkeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { useAuth } from '@/hooks/useAuth';
-import { redeemLicense } from '@/services/api';
+import { redeemLicense, fetchActiveNotices, NoticeItem } from '@/services/api';
 import { LoginScreen } from '@/components/LoginScreen';
 import { useRewriteStudio } from '@/hooks/useRewriteStudio';
 import { RewriteStudioPanel } from '@/components/RewriteStudio/RewriteStudioPanel';
@@ -13,6 +13,8 @@ import { useGuidedDraft } from '@/hooks/useGuidedDraft';
 import { GuidedDraftPanel } from '@/components/GuidedDraft/GuidedDraftPanel';
 import { SettingsModal } from '@/components/SettingsModal';
 import { BijoyConverterModal } from '@/components/BijoyConverterModal';
+import { NoticeBanner } from '@/components/NoticeBanner';
+import { FeedbackModal } from '@/components/FeedbackModal';
 import { useSettingsContext } from '@/contexts/SettingsContext';
 import { useCheckEngine } from '@/hooks/useCheckEngine';
 import { TONE_OPTIONS, getToneName } from '@/prompts/tone';
@@ -133,6 +135,39 @@ function App() {
 
 
   const isPro = user?.plan === 'pro';
+  const [notices, setNotices] = useState<NoticeItem[]>([]);
+  const [dismissedNoticeIds, setDismissedNoticeIds] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem('bm_dismissed_notices');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    fetchActiveNotices(user.plan).then((list) => {
+      if (!cancelled) setNotices(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid, user?.plan]);
+
+  const handleDismissNotice = (id: number) => {
+    const next = Array.from(new Set([...dismissedNoticeIds, id]));
+    setDismissedNoticeIds(next);
+    try {
+      localStorage.setItem('bm_dismissed_notices', JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const activeNotice = notices.find((n) => dismissedNoticeIds.indexOf(n.id) === -1) || null;
+
   const [licenseKey, setLicenseKey] = useState('');
   const [redeemLoading, setRedeemLoading] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
@@ -390,6 +425,10 @@ function App() {
       </div>
 
       {/* Selection Tags (Only show in Checks tab) */}
+      {activeNotice && (
+        <NoticeBanner notice={activeNotice} onDismiss={handleDismissNotice} />
+      )}
+
       {
         currentTab === 'checks' && (selectedTone || selectedStyle !== 'none' || docType !== 'generic') && (
           <div className="selection-display">
@@ -955,6 +994,14 @@ function App() {
                   </div>
                 </div>
 
+                <div className="option-item" onClick={() => setActiveModal('feedback')}>
+                  <div className="opt-icon"><Comment16Regular /></div>
+                  <div>
+                    <div className="opt-title">ভুল শব্দ / বাগ রিপোর্ট</div>
+                    <div className="opt-desc">মতামত বা ভুল বানান জানান</div>
+                  </div>
+                </div>
+
                 <button
                   onClick={logout}
                   className="btn-primary-full"
@@ -982,6 +1029,19 @@ function App() {
       {/* Bijoy Converter Modal */}
       {activeModal === 'bijoyConverter' && (
         <BijoyConverterModal
+          onClose={() => setActiveModal('none')}
+          onShowMessage={(text, type) => {
+            setMessage({ text, type });
+            setTimeout(() => clearMessage(), 5000);
+          }}
+        />
+      )}
+
+      {/* Feedback Modal */}
+      {activeModal === 'feedback' && (
+        <FeedbackModal
+          userEmail={user?.email}
+          userToken={user?.token}
           onClose={() => setActiveModal('none')}
           onShowMessage={(text, type) => {
             setMessage({ text, type });

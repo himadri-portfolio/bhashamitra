@@ -470,6 +470,14 @@
             <span>Licenses</span>
             <span class="meta" id="licCount">—</span>
           </button>
+          <button class="tab" data-tab="notices">
+            <span>Word Notices</span>
+            <span class="meta" id="noticesCount">0</span>
+          </button>
+          <button class="tab" data-tab="feedback">
+            <span>Feedback Queue</span>
+            <span class="meta" id="feedbackCount">0</span>
+          </button>
           <button class="tab" data-tab="reset">
             <span>Reset Password</span>
             <span class="meta">Support</span>
@@ -672,6 +680,120 @@
           </div>
         </div>
 
+        <!-- TAB: WORD NOTICES -->
+        <div class="card-body" id="tab-notices" style="display:none;">
+          <div style="padding:14px; border:1px solid var(--border); border-radius:14px; background:#f8fafc; margin-bottom:16px;">
+            <h3 style="margin:0 0 10px; font-size:14px; color:#064e3b;">নতুন লাইভ নোটিশ প্রকাশ করুন (Word Add-in-এ দেখাবে)</h3>
+            <div class="row" style="gap:10px; margin-bottom:10px;">
+              <div style="flex: 2 1 260px;">
+                <label for="noticeTitle">শিরোনাম (Title) *</label>
+                <input id="noticeTitle" type="text" maxlength="140" placeholder="যেমন: নতুন আপডেট বা বাংলা বানান টিপস" />
+              </div>
+              <div style="flex: 1 1 130px;">
+                <label for="noticeType">Type</label>
+                <select id="noticeType">
+                  <option value="info">Info (নীল)</option>
+                  <option value="update">Update (সবুজ)</option>
+                  <option value="warning">Warning (হলুদ)</option>
+                </select>
+              </div>
+              <div style="flex: 1 1 130px;">
+                <label for="noticeTarget">Target Plan</label>
+                <select id="noticeTarget">
+                  <option value="all">All Users</option>
+                  <option value="free">Free Only</option>
+                  <option value="pro">PRO Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="noticeMessage">বার্তা (Message) *</label>
+              <textarea id="noticeMessage" rows="2" maxlength="600" placeholder="Word-এর সাইড প্যানেলের উপরে সংক্ষিপ্ত বার্তাটি দেখাবে…"></textarea>
+            </div>
+
+            <div class="row" style="gap:10px; align-items:flex-end;">
+              <div style="flex: 1 1 180px;">
+                <label for="noticeCtaLabel">লিংক টেক্সট (ঐচ্ছিক)</label>
+                <input id="noticeCtaLabel" type="text" maxlength="60" placeholder="যেমন: বিস্তারিত দেখুন →" />
+              </div>
+              <div style="flex: 2 1 260px;">
+                <label for="noticeCtaUrl">লিংক URL (ঐচ্ছিক, https:// বা /)</label>
+                <input id="noticeCtaUrl" type="text" maxlength="300" placeholder="https://bhashamitra.top/guide" />
+              </div>
+              <div style="flex: 0 0 auto;">
+                <button type="button" class="btn primary" id="btnPublishNotice">Publish Notice</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px;">ID</th>
+                  <th style="min-width:240px;">Notice</th>
+                  <th style="width:120px;">Target & Type</th>
+                  <th style="width:100px;">Status</th>
+                  <th style="width:170px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="noticesTbody">
+                <tr><td colspan="5" class="muted">Loading notices…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: FEEDBACK QUEUE -->
+        <div class="card-body" id="tab-feedback" style="display:none;">
+          <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:12px; align-items:flex-end;">
+            <div style="flex: 2 1 220px;">
+              <label for="fbSearch">Search Feedback (শব্দ / ইমেইল / বিবরণ)</label>
+              <input id="fbSearch" type="text" placeholder="Search word, email or text…" />
+            </div>
+            <div style="flex: 0 1 150px;">
+              <label for="fbCatFilter">Category</label>
+              <select id="fbCatFilter">
+                <option value="">All Categories</option>
+                <option value="wrong_word">Wrong / Missing Word</option>
+                <option value="bug">Bug / Error</option>
+                <option value="feature">Feature Request</option>
+                <option value="support">Support</option>
+              </select>
+            </div>
+            <div style="flex: 0 1 140px;">
+              <label for="fbStatusFilter">Status</label>
+              <select id="fbStatusFilter">
+                <option value="">All (Open First)</option>
+                <option value="open">Open Only</option>
+                <option value="resolved">Resolved Only</option>
+              </select>
+            </div>
+            <div style="flex: 0 0 auto;">
+              <button class="btn ghost" id="btnExportFeedback">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:65px;">ID</th>
+                  <th style="min-width:170px;">User / Source</th>
+                  <th style="width:120px;">Category</th>
+                  <th style="min-width:260px;">Word / Details</th>
+                  <th style="width:100px;">Status</th>
+                  <th style="width:180px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="fbTbody">
+                <tr><td colspan="6" class="muted">Loading feedback…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- TAB: RESET PASSWORD -->
         <div class="card-body" id="tab-reset" style="display:none;">
           <div class="row" style="gap:12px;">
@@ -719,6 +841,10 @@
               <li><code>GET /admin_get_orders.php</code> — পেমেন্ট TrxID অর্ডার তালিকা</li>
               <li><code>POST /admin_process_order.php</code> — ১-ক্লিক অর্ডার Approve (কি ইস্যু + অটো Pro) বা Reject</li>
               <li><code>POST /submit_order.php</code> — পাবলিক <code>/buy</code> পেমেন্ট সাবমিশন এন্ডপয়েন্ট</li>
+              <li><code>GET /notices.php</code> — Word Add-in-এর জন্য সক্রিয় লাইভ নোটিশ তালিকা</li>
+              <li><code>GET / POST / DELETE /admin_notices.php</code> — লাইভ নোটিশ তৈরি/বন্ধ/ডিলিট</li>
+              <li><code>POST /submit_feedback.php</code> — Word Add-in ও <code>/support</code> থেকে ভুল শব্দ/বাগ রিপোর্ট</li>
+              <li><code>GET / POST / DELETE /admin_feedback.php</code> — ফিডব্যাক দেখা ও Resolved করা</li>
               <li><code>GET /admin_users.php</code> — ইউজার ও রিডিমড লাইসেন্স তালিকা</li>
               <li><code>DELETE /admin_users.php?id=ID</code> — ইউজার ডিলিট</li>
               <li><code>POST /admin_set_plan.php</code> — ম্যানুয়ালি <code>free</code> / <code>pro</code> আপডেট</li>
@@ -824,6 +950,10 @@
     let allOrders = [];
     let orderCounts = { pending: 0, approved: 0, rejected: 0 };
 
+    let allNotices = [];
+    let allFeedback = [];
+    let fbCounts = { open: 0, resolved: 0 };
+
     let allLicenses = [];
     let licensesLoaded = false;
     let licPage = 1;
@@ -831,6 +961,7 @@
     let toastTimer = null;
     let licSearchTimer = null;
     let orderSearchTimer = null;
+    let fbSearchTimer = null;
 
     const safeTrim = (v) => (v || '').trim();
     const getApiBase = () => safeTrim($('apiBase').value).replace(/\/+$/, '');
@@ -851,7 +982,7 @@
     };
 
     const setLoading = (isLoading) => {
-      ['btnLogin', 'btnRefreshAll', 'btnReset', 'btnGen100', 'btnGen1000', 'btnBackfill', 'issueConfirmBtn'].forEach(id => {
+      ['btnLogin', 'btnRefreshAll', 'btnReset', 'btnGen100', 'btnGen1000', 'btnBackfill', 'issueConfirmBtn', 'btnPublishNotice'].forEach(id => {
         if ($(id)) $(id).disabled = isLoading;
       });
     };
@@ -981,7 +1112,7 @@ License Key: ${key}
 
     const setTab = (tab) => {
       document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-      ['orders', 'users', 'licenses', 'reset', 'help'].forEach(t => {
+      ['orders', 'users', 'licenses', 'notices', 'feedback', 'reset', 'help'].forEach(t => {
         $('tab-' + t).style.display = t === tab ? 'block' : 'none';
       });
       if (tab === 'licenses' && !licensesLoaded) refreshLicenses();
@@ -999,6 +1130,9 @@ License Key: ${key}
       $('kpiPendingOrders').textContent = String(orderCounts.pending || 0);
       $('kpiPendingOrders').style.color = orderCounts.pending > 0 ? '#b45309' : 'var(--text)';
       $('kpiOrderTotals').textContent = `Approved: ${orderCounts.approved || 0} • Rejected: ${orderCounts.rejected || 0}`;
+
+      $('noticesCount').textContent = String(allNotices.filter(n => Number(n.is_active) === 1).length);
+      $('feedbackCount').textContent = String(fbCounts.open || 0);
 
       $('usersCount').textContent = String(total);
       $('kpiUsers').textContent = String(total);
@@ -1388,11 +1522,284 @@ License Key: ${key}
       }
     };
 
+    const refreshNotices = async (rethrow = false) => {
+      try {
+        const res = await fetchJson(`${getApiBase()}/admin_notices.php`, { method: 'GET', headers: authHeaders() });
+        allNotices = Array.isArray(res.notices) ? res.notices : [];
+        updateKpis();
+        renderNotices();
+      } catch (e) {
+        if (rethrow) throw e;
+        showToast('Notices load failed', e.message, 'error');
+      }
+    };
+
+    const renderNotices = () => {
+      const tbody = $('noticesTbody');
+      tbody.innerHTML = '';
+
+      if (allNotices.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No announcements published yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const n of allNotices) {
+        const tr = document.createElement('tr');
+        const isActive = Number(n.is_active) === 1;
+
+        const tdId = document.createElement('td');
+        tdId.textContent = `#${n.id}`;
+        tr.appendChild(tdId);
+
+        const tdContent = document.createElement('td');
+        const tDiv = document.createElement('div');
+        tDiv.style.fontWeight = '700';
+        tDiv.textContent = n.title || '';
+        tdContent.appendChild(tDiv);
+        const mDiv = document.createElement('div');
+        mDiv.className = 'muted';
+        mDiv.style.marginTop = '2px';
+        mDiv.textContent = n.message || '';
+        tdContent.appendChild(mDiv);
+        if (n.cta_url) {
+          const lDiv = document.createElement('div');
+          lDiv.style.fontSize = '11px';
+          lDiv.style.marginTop = '2px';
+          lDiv.textContent = `${n.cta_label || 'Link'}: ${n.cta_url}`;
+          tdContent.appendChild(lDiv);
+        }
+        tr.appendChild(tdContent);
+
+        const tdMeta = document.createElement('td');
+        tdMeta.style.fontSize = '12px';
+        tdMeta.textContent = `${(n.target_plan || 'all').toUpperCase()} • ${(n.type || 'info').toUpperCase()}`;
+        tr.appendChild(tdMeta);
+
+        const tdSt = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (isActive ? 'badge-pro' : 'badge-free');
+        badge.textContent = isActive ? 'ACTIVE' : 'PAUSED';
+        tdSt.appendChild(badge);
+        tr.appendChild(tdSt);
+
+        const tdAct = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions-wrap';
+        wrap.appendChild(makeBtn(isActive ? 'Pause' : 'Activate', isActive ? 'warn small' : 'primary small', async () => {
+          try {
+            setLoading(true);
+            await fetchJson(`${getApiBase()}/admin_notices.php`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...authHeaders() },
+              body: JSON.stringify({ id: n.id, is_active: !isActive })
+            });
+            await refreshNotices();
+          } catch (e) {
+            showToast('Failed', e.message, 'error');
+          } finally {
+            setLoading(false);
+          }
+        }));
+        wrap.appendChild(makeBtn('Delete', 'danger small', async () => {
+          if (!confirm(`Delete notice #${n.id}?`)) return;
+          try {
+            setLoading(true);
+            await fetchJson(`${getApiBase()}/admin_notices.php?id=${encodeURIComponent(n.id)}`, {
+              method: 'DELETE',
+              headers: authHeaders()
+            });
+            await refreshNotices();
+          } catch (e) {
+            showToast('Failed', e.message, 'error');
+          } finally {
+            setLoading(false);
+          }
+        }));
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      }
+    };
+
+    const publishNotice = async () => {
+      const title = safeTrim($('noticeTitle').value);
+      const message = safeTrim($('noticeMessage').value);
+      const type = $('noticeType').value;
+      const target_plan = $('noticeTarget').value;
+      const cta_label = safeTrim($('noticeCtaLabel').value);
+      const cta_url = safeTrim($('noticeCtaUrl').value);
+
+      if (title.length < 3 || message.length < 5) {
+        return showToast('Error', 'শিরোনাম ও বার্তা সঠিকভাবে লিখুন।', 'error');
+      }
+
+      try {
+        setLoading(true);
+        await fetchJson(`${getApiBase()}/admin_notices.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ title, message, type, target_plan, cta_label, cta_url })
+        });
+        $('noticeTitle').value = '';
+        $('noticeMessage').value = '';
+        $('noticeCtaLabel').value = '';
+        $('noticeCtaUrl').value = '';
+        showToast('Published', 'Notice published to Word Add-in users!', 'success');
+        await refreshNotices();
+      } catch (e) {
+        showToast('Publish failed', e.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const refreshFeedback = async (rethrow = false) => {
+      const status = $('fbStatusFilter').value;
+      const category = $('fbCatFilter').value;
+      const search = safeTrim($('fbSearch').value);
+      try {
+        const res = await fetchJson(
+          `${getApiBase()}/admin_feedback.php?status=${encodeURIComponent(status)}&category=${encodeURIComponent(category)}&search=${encodeURIComponent(search)}`,
+          { method: 'GET', headers: authHeaders() }
+        );
+        allFeedback = Array.isArray(res.feedback) ? res.feedback : [];
+        if (res.counts) fbCounts = res.counts;
+        updateKpis();
+        renderFeedback();
+      } catch (e) {
+        if (rethrow) throw e;
+        showToast('Feedback load failed', e.message, 'error');
+      }
+    };
+
+    const renderFeedback = () => {
+      const tbody = $('fbTbody');
+      tbody.innerHTML = '';
+
+      if (allFeedback.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.className = 'muted';
+        td.textContent = 'No feedback reports found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const f of allFeedback) {
+        const tr = document.createElement('tr');
+        const isOpen = f.status === 'open';
+
+        const tdId = document.createElement('td');
+        tdId.textContent = `#${f.id}`;
+        tr.appendChild(tdId);
+
+        const tdSrc = document.createElement('td');
+        const em = document.createElement('div');
+        em.className = 'email';
+        em.textContent = f.email || 'Anonymous';
+        tdSrc.appendChild(em);
+        const ver = document.createElement('div');
+        ver.className = 'muted';
+        ver.style.fontSize = '10px';
+        ver.textContent = `${f.app_version || '-'} • ${(f.created_at || '').slice(0, 16)}`;
+        tdSrc.appendChild(ver);
+        tr.appendChild(tdSrc);
+
+        const tdCat = document.createElement('td');
+        const catBadge = document.createElement('span');
+        catBadge.className = 'badge badge-redeemed';
+        catBadge.textContent = f.category || 'support';
+        tdCat.appendChild(catBadge);
+        tr.appendChild(tdCat);
+
+        const tdDet = document.createElement('td');
+        if (f.original_word || f.suggested_word) {
+          const wDiv = document.createElement('div');
+          wDiv.style.fontWeight = '700';
+          wDiv.style.marginBottom = '3px';
+          wDiv.textContent = `${f.original_word || '?'}  →  ${f.suggested_word || '(no suggestion)'}`;
+          tdDet.appendChild(wDiv);
+        }
+        const dDiv = document.createElement('div');
+        dDiv.style.fontSize = '12px';
+        dDiv.textContent = f.details || '';
+        tdDet.appendChild(dDiv);
+        if (f.admin_note) {
+          const an = document.createElement('div');
+          an.className = 'muted';
+          an.style.fontSize = '11px';
+          an.style.marginTop = '3px';
+          an.textContent = `Admin note: ${f.admin_note}`;
+          tdDet.appendChild(an);
+        }
+        tr.appendChild(tdDet);
+
+        const tdSt = document.createElement('td');
+        const stBadge = document.createElement('span');
+        stBadge.className = 'badge ' + (isOpen ? 'badge-issued' : 'badge-pro');
+        stBadge.textContent = (f.status || '').toUpperCase();
+        tdSt.appendChild(stBadge);
+        tr.appendChild(tdSt);
+
+        const tdAct = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions-wrap';
+        wrap.appendChild(makeBtn(isOpen ? 'Mark Resolved' : 'Reopen', isOpen ? 'primary small' : 'warn small', async () => {
+          const note = isOpen ? (prompt('সমাধান নোট (ঐচ্ছিক):', '') ?? '') : '';
+          try {
+            setLoading(true);
+            await fetchJson(`${getApiBase()}/admin_feedback.php`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...authHeaders() },
+              body: JSON.stringify({ id: f.id, status: isOpen ? 'resolved' : 'open', adminNote: note })
+            });
+            await refreshFeedback();
+          } catch (e) {
+            showToast('Failed', e.message, 'error');
+          } finally {
+            setLoading(false);
+          }
+        }));
+        wrap.appendChild(makeBtn('Delete', 'danger small', async () => {
+          if (!confirm(`Delete feedback #${f.id}?`)) return;
+          try {
+            setLoading(true);
+            await fetchJson(`${getApiBase()}/admin_feedback.php?id=${encodeURIComponent(f.id)}`, {
+              method: 'DELETE',
+              headers: authHeaders()
+            });
+            await refreshFeedback();
+          } catch (e) {
+            showToast('Failed', e.message, 'error');
+          } finally {
+            setLoading(false);
+          }
+        }));
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      }
+    };
+
     const refreshAll = async (rethrow = false) => {
       try {
         setLoading(true);
         setSpinner('refreshSpin', true);
-        await Promise.all([refreshOrders(rethrow), refreshUsers(rethrow), refreshLicenses(rethrow)]);
+        await Promise.all([
+          refreshOrders(rethrow),
+          refreshUsers(rethrow),
+          refreshLicenses(rethrow),
+          refreshNotices(rethrow),
+          refreshFeedback(rethrow)
+        ]);
       } finally {
         setSpinner('refreshSpin', false);
         setLoading(false);
@@ -1791,6 +2198,22 @@ License Key: ${key}
         `bhashamitra_orders_${Date.now()}.csv`,
         ['id', 'name', 'email', 'payment_method', 'sender_last4', 'trx_id', 'amount', 'status', 'masked_key', 'admin_note', 'created_at', 'processed_at'],
         allOrders.map(o => [o.id, o.name, o.email, o.payment_method, o.sender_last4, o.trx_id, o.amount, o.status, o.masked_key || '', o.admin_note || '', o.created_at, o.processed_at || ''])
+      );
+    });
+
+    $('btnPublishNotice').addEventListener('click', publishNotice);
+
+    $('fbSearch').addEventListener('input', () => {
+      clearTimeout(fbSearchTimer);
+      fbSearchTimer = setTimeout(refreshFeedback, 260);
+    });
+    $('fbCatFilter').addEventListener('change', refreshFeedback);
+    $('fbStatusFilter').addEventListener('change', refreshFeedback);
+    $('btnExportFeedback').addEventListener('click', () => {
+      downloadCsv(
+        `bhashamitra_feedback_${Date.now()}.csv`,
+        ['id', 'email', 'category', 'app_version', 'original_word', 'suggested_word', 'details', 'status', 'admin_note', 'created_at', 'resolved_at'],
+        allFeedback.map(f => [f.id, f.email || '', f.category, f.app_version || '', f.original_word || '', f.suggested_word || '', f.details, f.status, f.admin_note || '', f.created_at, f.resolved_at || ''])
       );
     });
 

@@ -199,6 +199,71 @@ export const redeemLicense = async (token: string, key: string): Promise<{ ok: b
   }
 };
 
+export interface NoticeItem {
+  id: number;
+  title: string;
+  message: string;
+  type: 'info' | 'update' | 'warning';
+  target_plan: 'all' | 'free' | 'pro';
+  cta_label?: string | null;
+  cta_url?: string | null;
+  created_at: string;
+}
+
+/**
+ * Fetch active live notices for the Word Add-in
+ */
+export const fetchActiveNotices = async (plan: 'free' | 'pro' = 'free'): Promise<NoticeItem[]> => {
+  try {
+    const response = await fetchWithTimeout(
+      `${API_BASE_URL}/notices.php?plan=${encodeURIComponent(plan)}`,
+      { method: 'GET' },
+      8000
+    );
+    const { json } = await readJsonFromResponse(response);
+    if (!response.ok || !json?.ok) return [];
+    return Array.isArray(json.notices) ? json.notices : [];
+  } catch {
+    return [];
+  }
+};
+
+export interface UserFeedbackPayload {
+  email?: string;
+  category: 'wrong_word' | 'bug' | 'feature' | 'support';
+  app_version?: string;
+  original_word?: string;
+  suggested_word?: string;
+  details: string;
+}
+
+/**
+ * Submit wrong word, bug report, or feature feedback from Word Add-in
+ */
+export const submitUserFeedback = async (
+  payload: UserFeedbackPayload,
+  token?: string
+): Promise<{ ok: boolean; message: string }> => {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}/submit_feedback.php`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    },
+    15000
+  );
+
+  const { json } = await readJsonFromResponse(response);
+  if (!response.ok) {
+    throw new Error(json?.message || 'ফিডব্যাক পাঠানো যায়নি।');
+  }
+  return json;
+};
+
 // =========================================================
 // ২. জেমিনি (AI) সার্ভিস
 // =========================================================
