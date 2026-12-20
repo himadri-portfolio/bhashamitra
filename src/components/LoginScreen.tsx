@@ -55,9 +55,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="login-card">
           <div className="app-logo-large">🔐</div>
           <h1>পাসওয়ার্ড রিসেট</h1>
-          <p>চিন্তার কিছু নেই! আপনার পাসওয়ার্ড রিসেট করতে আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।</p>
+          <p>চিন্তার কিছু নেই! ওয়েব পোর্টাল থেকে রিসেট অনুরোধ পাঠান অথবা আমাদের সাপোর্ট টিমে ইমেইল করুন।</p>
           
-          <div style={{ background: '#f0f9ff', padding: '15px', borderRadius: '8px', marginBottom: '20px', border: '1px solid #bae6fd', color: '#0369a1', fontSize: '14px' }}>
+          <div style={{ background: '#ecfdf5', padding: '12px 15px', borderRadius: '8px', marginBottom: '12px', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '13px', lineHeight: 1.5 }}>
+            <div>🔑 অনলাইন রিসেট ফর্ম:</div>
+            <a
+              href="https://bhashamitra.top/account#forgot"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#047857', fontWeight: 700, textDecoration: 'underline', wordBreak: 'break-all' }}
+            >
+              bhashamitra.top/account#forgot
+            </a>
+          </div>
+
+          <div style={{ background: '#f0f9ff', padding: '12px 15px', borderRadius: '8px', marginBottom: '20px', border: '1px solid #bae6fd', color: '#0369a1', fontSize: '13px' }}>
             📧 ইমেইল: <strong>support@bhashamitra.top</strong>
           </div>
 

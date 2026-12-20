@@ -484,7 +484,7 @@
           </button>
           <button class="tab" data-tab="reset">
             <span>Reset Password</span>
-            <span class="meta">Support</span>
+            <span class="meta" id="resetReqCount">0</span>
           </button>
           <button class="tab" data-tab="help">
             <span>Help & API</span>
@@ -816,6 +816,9 @@
                 <option value="license_revoked">license_revoked</option>
                 <option value="license_unrevoked">license_unrevoked</option>
                 <option value="password_reset">password_reset</option>
+                <option value="password_reset_approved">password_reset_approved</option>
+                <option value="password_reset_rejected">password_reset_rejected</option>
+                <option value="password_reset_deleted">password_reset_deleted</option>
                 <option value="session_cleared">session_cleared</option>
                 <option value="user_deleted">user_deleted</option>
                 <option value="notice_created">notice_created</option>
@@ -849,6 +852,45 @@
 
         <!-- TAB: RESET PASSWORD -->
         <div class="card-body" id="tab-reset" style="display:none;">
+          <h3 style="margin:0 0 8px; color:#064e3b; font-size:15px;">User Password Reset Requests (/account থেকে আগত)</h3>
+          <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:12px; align-items:flex-end;">
+            <div style="flex: 2 1 240px;">
+              <label for="resetReqSearch">Search Reset Requests (ইমেইল / হিন্ট)</label>
+              <input id="resetReqSearch" type="text" placeholder="Search email, TrxID, phone last 4, or note…" />
+            </div>
+            <div style="flex: 0 1 170px;">
+              <label for="resetReqStatusFilter">Status</label>
+              <select id="resetReqStatusFilter">
+                <option value="">All (Pending First)</option>
+                <option value="pending">Pending Only</option>
+                <option value="completed">Completed</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div style="flex: 0 0 auto;">
+              <button class="btn ghost" id="btnExportResetReqs">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:22px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:65px;">ID</th>
+                  <th style="min-width:210px;">Email & Account Match</th>
+                  <th style="min-width:240px;">Submitted Hint vs DB Match</th>
+                  <th style="width:110px;">Status</th>
+                  <th style="width:230px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="resetReqTbody">
+                <tr><td colspan="5" class="muted">Loading password reset requests…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+          <h3 style="margin:0 0 10px; color:#064e3b; font-size:15px;">Manual Direct Password Reset</h3>
           <div class="row" style="gap:12px;">
             <div style="flex: 1 1 300px;">
               <label for="resetEmail">User Email</label>
@@ -903,6 +945,8 @@
               <li><code>POST /admin_set_plan.php</code> — ম্যানুয়ালি <code>free</code> / <code>pro</code> আপডেট</li>
               <li><code>POST /admin_clear_session.php</code> — আটকে যাওয়া ইউজার সেশন ক্লিয়ার</li>
               <li><code>POST /admin_reset.php</code> — ইউজার পাসওয়ার্ড রিসেট</li>
+              <li><code>POST /request_password_reset.php</code> — <code>/account</code> থেকে পাসওয়ার্ড রিসেট অনুরোধ</li>
+              <li><code>GET / POST / DELETE /admin_password_resets.php</code> — পাসওয়ার্ড রিসেট কিউ ও ১-ক্লিক রিসেট</li>
               <li><code>GET /admin_get_licenses.php</code> — লাইসেন্স কি ও নোট তালিকা</li>
               <li><code>POST /admin_generate_keys.php</code> — নতুন লাইসেন্স কি ব্যাচ তৈরি</li>
               <li><code>POST /admin_issue_license.php</code> — কাস্টমার ইস্যু ও revoke/un-revoke</li>
@@ -941,6 +985,31 @@
       <button type="button" class="btn ghost" id="approveCopyKeyBtn">Copy Key Only</button>
       <button type="button" class="btn primary" id="approveCopyMsgBtn">Copy Bengali Reply</button>
       <button type="button" class="btn ghost" id="approveCloseBtn">Done</button>
+    </div>
+  </dialog>
+
+  <!-- RESET RESULT MODAL -->
+  <dialog id="resetResultDialog" class="bm-modal">
+    <div class="modal-head">
+      <span>Password Reset Completed</span>
+      <button type="button" class="btn ghost small" id="resetCloseTop">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="resetSummary" style="font-size:13px; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:10px 12px; border-radius:10px; margin-bottom:12px;"></div>
+      <div class="field">
+        <label for="resetTempPassOut">Generated Temporary Password</label>
+        <input id="resetTempPassOut" type="text" readonly style="font-family:monospace; font-weight:700;" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="resetReplyOut">Ready Bengali Reply (ইমেইলে পাঠান)</label>
+        <textarea id="resetReplyOut" rows="8" readonly style="font-size:12px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <a id="resetMailtoBtn" href="#" class="btn ghost" style="text-decoration:none;">Open Email</a>
+      <button type="button" class="btn ghost" id="resetCopyPassBtn">Copy Password</button>
+      <button type="button" class="btn primary" id="resetCopyReplyBtn">Copy Bengali Reply</button>
+      <button type="button" class="btn ghost" id="resetCloseBtn">Done</button>
     </div>
   </dialog>
 
@@ -1008,6 +1077,8 @@
     let allFeedback = [];
     let fbCounts = { open: 0, resolved: 0 };
     let allAuditLogs = [];
+    let allResetRequests = [];
+    let resetReqCounts = { pending: 0, completed: 0, rejected: 0 };
 
     let allLicenses = [];
     let licensesLoaded = false;
@@ -1018,6 +1089,7 @@
     let orderSearchTimer = null;
     let fbSearchTimer = null;
     let auditSearchTimer = null;
+    let resetReqSearchTimer = null;
 
     const safeTrim = (v) => (v || '').trim();
     const getApiBase = () => safeTrim($('apiBase').value).replace(/\/+$/, '');
@@ -1173,6 +1245,7 @@ License Key: ${key}
       });
       if (tab === 'licenses' && !licensesLoaded) refreshLicenses();
       if (tab === 'audit') refreshAuditLogs();
+      if (tab === 'reset') refreshResetRequests();
     };
 
     document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
@@ -1190,6 +1263,7 @@ License Key: ${key}
 
       $('noticesCount').textContent = String(allNotices.filter(n => Number(n.is_active) === 1).length);
       $('feedbackCount').textContent = String(fbCounts.open || 0);
+      $('resetReqCount').textContent = String(resetReqCounts.pending || 0);
 
       $('usersCount').textContent = String(total);
       $('kpiUsers').textContent = String(total);
@@ -1911,6 +1985,169 @@ License Key: ${key}
       }
     };
 
+    const refreshResetRequests = async (rethrow = false) => {
+      const status = $('resetReqStatusFilter').value;
+      const search = safeTrim($('resetReqSearch').value);
+      try {
+        const res = await fetchJson(
+          `${getApiBase()}/admin_password_resets.php?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`,
+          { method: 'GET', headers: authHeaders() }
+        );
+        allResetRequests = Array.isArray(res.requests) ? res.requests : [];
+        if (res.counts) resetReqCounts = res.counts;
+        updateKpis();
+        renderResetRequests();
+      } catch (e) {
+        if (rethrow) throw e;
+        showToast('Reset queue load failed', e.message, 'error');
+      }
+    };
+
+    const processResetRequest = async (req, action) => {
+      let adminNote = '';
+      if (action === 'reject') {
+        const reason = prompt(`Reject password reset request #${req.id} (${req.email})?\nReason (optional):`, 'তথ্য মেলেনি');
+        if (reason === null) return;
+        adminNote = reason.trim();
+      }
+      try {
+        setLoading(true);
+        const res = await fetchJson(`${getApiBase()}/admin_password_resets.php`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ id: req.id, action, adminNote })
+        });
+        if (action === 'approve') {
+          const tempPass = res.temp_password || '';
+          const userEmail = res.email || req.email;
+          const userName = res.name || 'ব্যবহারকারী';
+          const replyText = [
+            `আসসালামু আলাইকুম ${userName},`,
+            `আপনার ভাষা মিত্র অ্যাকাউন্টের (${userEmail}) পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে।`,
+            ``,
+            `অস্থায়ী পাসওয়ার্ড: ${tempPass}`,
+            ``,
+            `১) https://bhashamitra.top/account পেজে অথবা MS Word Add-in-এ এই ইমেইল ও উপরের পাসওয়ার্ড দিয়ে লগইন করুন।`,
+            `২) নিরাপত্তার জন্য /account পেজে ঢুকে "পাসওয়ার্ড পরিবর্তন করুন" সেকশন থেকে নিজের পছন্দের নতুন পাসওয়ার্ড সেট করে নিন।`,
+            ``,
+            `ধন্যবাদান্তে,`,
+            `ভাষা মিত্র সাপোর্ট টিম (support@bhashamitra.top)`
+          ].join('\n');
+
+          $('resetSummary').textContent = res.message || `Password reset complete for ${userEmail}`;
+          $('resetTempPassOut').value = tempPass;
+          $('resetReplyOut').value = replyText;
+          $('resetMailtoBtn').href = `mailto:${encodeURIComponent(userEmail)}?subject=${encodeURIComponent('ভাষা মিত্র — আপনার নতুন পাসওয়ার্ড')}&body=${encodeURIComponent(replyText)}`;
+          $('resetResultDialog').showModal();
+        } else {
+          showToast('Reset request rejected', `Request #${req.id} rejected.`, 'info');
+        }
+        await refreshAll();
+      } catch (e) {
+        showToast('Action failed', e.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const deleteResetRequest = async (req) => {
+      if (!confirm(`Delete reset request #${req.id} (${req.email})?`)) return;
+      try {
+        setLoading(true);
+        await fetchJson(`${getApiBase()}/admin_password_resets.php?id=${encodeURIComponent(req.id)}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        showToast('Deleted', `Reset request #${req.id} removed.`, 'info');
+        await refreshResetRequests();
+      } catch (e) {
+        showToast('Delete failed', e.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const renderResetRequests = () => {
+      const tbody = $('resetReqTbody');
+      tbody.innerHTML = '';
+
+      if (allResetRequests.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No password reset requests found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const req of allResetRequests) {
+        const tr = document.createElement('tr');
+        const isPending = req.status === 'pending';
+
+        const tdId = document.createElement('td');
+        tdId.textContent = `#${req.id}`;
+        tr.appendChild(tdId);
+
+        const tdUser = document.createElement('td');
+        const em = document.createElement('div');
+        em.className = 'email';
+        em.textContent = req.email || '—';
+        tdUser.appendChild(em);
+        const match = document.createElement('div');
+        match.className = 'muted';
+        match.textContent = req.matched_user_id
+          ? `DB Match: ${req.matched_user_name || 'User'} (${req.matched_user_plan || 'free'}) • #${req.matched_user_id}`
+          : 'DB Match: No account with this email';
+        tdUser.appendChild(match);
+        tr.appendChild(tdUser);
+
+        const tdHint = document.createElement('td');
+        const h1 = document.createElement('div');
+        h1.textContent = `Claimed: ${req.verification_hint || '—'}`;
+        tdHint.appendChild(h1);
+        const dbMatches = [];
+        if (req.latest_order_hint) dbMatches.push(`Order: ${req.latest_order_hint}`);
+        if (req.latest_license_hint) dbMatches.push(`Lic: ${req.latest_license_hint}`);
+        if (req.note) dbMatches.push(`Note: ${req.note}`);
+        if (dbMatches.length > 0) {
+          const h2 = document.createElement('div');
+          h2.className = 'muted';
+          h2.textContent = dbMatches.join(' | ');
+          tdHint.appendChild(h2);
+        }
+        const dt = document.createElement('div');
+        dt.className = 'muted';
+        dt.textContent = req.created_at || '';
+        tdHint.appendChild(dt);
+        tr.appendChild(tdHint);
+
+        const tdSt = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (
+          req.status === 'completed' ? 'badge-redeemed' : req.status === 'rejected' ? 'badge-revoked' : 'badge-issued'
+        );
+        badge.textContent = req.status || 'pending';
+        tdSt.appendChild(badge);
+        tr.appendChild(tdSt);
+
+        const tdAct = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions';
+        if (isPending) {
+          if (req.matched_user_id) {
+            wrap.appendChild(makeBtn('1-Click Temp Pass', 'btn primary small', () => processResetRequest(req, 'approve')));
+          }
+          wrap.appendChild(makeBtn('Reject', 'btn danger small', () => processResetRequest(req, 'reject')));
+        }
+        wrap.appendChild(makeBtn('Delete', 'btn ghost small', () => deleteResetRequest(req)));
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      }
+    };
+
     const refreshAll = async (rethrow = false) => {
       try {
         setLoading(true);
@@ -1921,7 +2158,8 @@ License Key: ${key}
           refreshLicenses(rethrow),
           refreshNotices(rethrow),
           refreshFeedback(rethrow),
-          refreshAuditLogs(rethrow)
+          refreshAuditLogs(rethrow),
+          refreshResetRequests(rethrow)
         ]);
       } finally {
         setSpinner('refreshSpin', false);
@@ -2352,6 +2590,24 @@ License Key: ${key}
         allAuditLogs.map(a => [a.id, a.action || '', a.target || '', a.details || '', a.created_at || ''])
       );
     });
+
+    $('resetReqSearch').addEventListener('input', () => {
+      clearTimeout(resetReqSearchTimer);
+      resetReqSearchTimer = setTimeout(refreshResetRequests, 260);
+    });
+    $('resetReqStatusFilter').addEventListener('change', refreshResetRequests);
+    $('btnExportResetReqs').addEventListener('click', () => {
+      downloadCsv(
+        `bhashamitra_password_resets_${Date.now()}.csv`,
+        ['id', 'email', 'verification_hint', 'note', 'status', 'admin_note', 'created_at', 'processed_at'],
+        allResetRequests.map(r => [r.id, r.email, r.verification_hint, r.note || '', r.status, r.admin_note || '', r.created_at, r.processed_at || ''])
+      );
+    });
+
+    $('resetCloseTop').addEventListener('click', () => $('resetResultDialog').close());
+    $('resetCloseBtn').addEventListener('click', () => $('resetResultDialog').close());
+    $('resetCopyPassBtn').addEventListener('click', () => copyText($('resetTempPassOut').value, 'Temporary password copied!'));
+    $('resetCopyReplyBtn').addEventListener('click', () => copyText($('resetReplyOut').value, 'বাংলা কনফার্মেশন মেসেজ কপি হয়েছে!'));
 
     $('approveCloseTop').addEventListener('click', () => $('approveDialog').close());
     $('approveCloseBtn').addEventListener('click', () => $('approveDialog').close());

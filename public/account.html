@@ -87,9 +87,10 @@
 
       <!-- AUTH CARD -->
       <div id="authSection" class="max-w-md mx-auto bg-white rounded-3xl shadow-sm border border-gray-100 p-7 sm:p-8">
-        <div class="flex rounded-xl bg-gray-100 p-1 mb-6">
-          <button id="showLoginTab" type="button" class="flex-1 py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition">লগইন করুন</button>
-          <button id="showRegisterTab" type="button" class="flex-1 py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition">নতুন অ্যাকাউন্ট</button>
+        <div class="flex rounded-xl bg-gray-100 p-1 mb-6 gap-1">
+          <button id="showLoginTab" type="button" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-sm transition">লগইন</button>
+          <button id="showRegisterTab" type="button" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 transition">নতুন অ্যাকাউন্ট</button>
+          <button id="showForgotTab" type="button" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 transition">পাসওয়ার্ড উদ্ধার</button>
         </div>
 
         <!-- Login Form -->
@@ -100,7 +101,10 @@
               class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
           </div>
           <div>
-            <label for="loginPassword" class="block text-sm font-bold text-gray-700 mb-1">পাসওয়ার্ড *</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="loginPassword" class="block text-sm font-bold text-gray-700">পাসওয়ার্ড *</label>
+              <button id="forgotQuickLink" type="button" class="text-xs font-semibold text-emerald-700 hover:underline">পাসওয়ার্ড ভুলে গেছেন?</button>
+            </div>
             <input id="loginPassword" type="password" required placeholder="আপনার পাসওয়ার্ড লিখুন"
               class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
           </div>
@@ -135,8 +139,36 @@
           </button>
         </form>
 
+        <!-- Forgot Password Request Form -->
+        <form id="forgotForm" class="hidden space-y-4">
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+            আপনার অ্যাকাউন্টের নিরাপত্তার জন্য নিচের তথ্য দিন। যাচাই শেষে <strong>support@bhashamitra.top</strong> থেকে আপনার ইমেইলে অস্থায়ী পাসওয়ার্ড পাঠানো হবে।
+          </div>
+          <div>
+            <label for="forgotEmail" class="block text-sm font-bold text-gray-700 mb-1">আপনার অ্যাকাউন্ট ইমেইল *</label>
+            <input id="forgotEmail" type="email" required placeholder="example@gmail.com"
+              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="forgotHint" class="block text-sm font-bold text-gray-700 mb-1">যাচাইকরণ তথ্য (নাম / TrxID / শেষ ৪ ডিজিট) *</label>
+            <input id="forgotHint" type="text" required minlength="2" maxlength="140" placeholder="যেমন: তানভীর আহমেদ অথবা BKA9X7 / 4521"
+              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="forgotNote" class="block text-sm font-bold text-gray-700 mb-1">অতিরিক্ত বার্তা (ঐচ্ছিক)</label>
+            <textarea id="forgotNote" rows="2" maxlength="400" placeholder="কোনো বিশেষ তথ্য থাকলে লিখুন..."
+              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm"></textarea>
+          </div>
+          <div id="forgotError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium"></div>
+          <div id="forgotSuccess" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium"></div>
+          <button id="forgotSubmitBtn" type="submit"
+            class="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-xl font-bold shadow-md transition text-sm">
+            পাসওয়ার্ড রিসেট অনুরোধ পাঠান
+          </button>
+        </form>
+
         <p class="text-xs text-gray-500 mt-5 text-center leading-relaxed">
-          টিপস: MS Word Add-in ও <a href="/buy" class="text-emerald-600 font-semibold hover:underline">লাইসেন্স কেনার ফর্মে</a> যে ইমেইল ব্যবহার করেছেন, সেই একই ইমেইল দিয়ে লগইন করুন। পাসওয়ার্ড ভুলে গেলে <a href="/support" class="text-emerald-600 font-semibold hover:underline">সাপোর্টে যোগাযোগ করুন</a>।
+          টিপস: MS Word Add-in ও <a href="/buy" class="text-emerald-600 font-semibold hover:underline">লাইসেন্স কেনার ফর্মে</a> যে ইমেইল ব্যবহার করেছেন, সেই একই ইমেইল দিয়ে লগইন বা রিসেট অনুরোধ করুন। জরুরি প্রয়োজনে <a href="/support" class="text-emerald-600 font-semibold hover:underline">সাপোর্টে যোগাযোগ করুন</a>।
         </p>
       </div>
 
@@ -313,16 +345,20 @@
 
       const switchAuthMode = (mode) => {
         const isLogin = mode === 'login';
+        const isReg = mode === 'register';
+        const isForgot = mode === 'forgot';
         $('loginForm').classList.toggle('hidden', !isLogin);
-        $('registerForm').classList.toggle('hidden', isLogin);
-        $('showLoginTab').className = isLogin
-          ? 'flex-1 py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition'
-          : 'flex-1 py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition';
-        $('showRegisterTab').className = !isLogin
-          ? 'flex-1 py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition'
-          : 'flex-1 py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition';
+        $('registerForm').classList.toggle('hidden', !isReg);
+        $('forgotForm').classList.toggle('hidden', !isForgot);
+        const activeCls = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-sm transition';
+        const idleCls = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 transition';
+        $('showLoginTab').className = isLogin ? activeCls : idleCls;
+        $('showRegisterTab').className = isReg ? activeCls : idleCls;
+        $('showForgotTab').className = isForgot ? activeCls : idleCls;
         $('loginError').classList.add('hidden');
         $('regError').classList.add('hidden');
+        $('forgotError').classList.add('hidden');
+        $('forgotSuccess').classList.add('hidden');
       };
 
       const showSignedOut = (msg) => {
@@ -477,6 +513,12 @@
 
       $('showLoginTab').addEventListener('click', () => switchAuthMode('login'));
       $('showRegisterTab').addEventListener('click', () => switchAuthMode('register'));
+      $('showForgotTab').addEventListener('click', () => switchAuthMode('forgot'));
+      $('forgotQuickLink').addEventListener('click', () => {
+        const preEmail = $('loginEmail').value.trim();
+        if (preEmail) $('forgotEmail').value = preEmail;
+        switchAuthMode('forgot');
+      });
 
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -536,6 +578,35 @@
         }
       });
 
+      $('forgotForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('forgotError').classList.add('hidden');
+        $('forgotSuccess').classList.add('hidden');
+        const btn = $('forgotSubmitBtn');
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'পাঠানো হচ্ছে…';
+        try {
+          const res = await apiFetch('/request_password_reset.php', {
+            method: 'POST',
+            body: JSON.stringify({
+              email: $('forgotEmail').value.trim(),
+              verificationHint: $('forgotHint').value.trim(),
+              note: $('forgotNote').value.trim(),
+            }),
+          });
+          $('forgotForm').reset();
+          $('forgotSuccess').textContent = res.message || 'পাসওয়ার্ড রিসেট অনুরোধ জমা হয়েছে!';
+          $('forgotSuccess').classList.remove('hidden');
+        } catch (err) {
+          $('forgotError').textContent = (err && err.message) || 'অনুরোধ পাঠানো যায়নি।';
+          $('forgotError').classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+
       $('redeemForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = $('redeemSubmitBtn');
@@ -581,11 +652,17 @@
 
       $('refreshPortalBtn').addEventListener('click', () => {
         showAlert('');
-        loadOverview();
+        if (window.location.hash === '#forgot' && !getToken()) {
+        switchAuthMode('forgot');
+      }
+      loadOverview();
       });
       $('portalLogoutBtn').addEventListener('click', () => showSignedOut('আপনি সফলভাবে লগআউট করেছেন।'));
       $('navLogoutBtn').addEventListener('click', () => showSignedOut('আপনি সফলভাবে লগআউট করেছেন।'));
 
+      if (window.location.hash === '#forgot' && !getToken()) {
+        switchAuthMode('forgot');
+      }
       loadOverview();
     })();
   </script>
