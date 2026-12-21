@@ -1029,6 +1029,8 @@ function App() {
       {/* Bijoy Converter Modal */}
       {activeModal === 'bijoyConverter' && (
         <BijoyConverterModal
+          isPro={isPro}
+          onRequirePro={() => setActiveModal('licenseRedeem')}
           onClose={() => setActiveModal('none')}
           onShowMessage={(text, type) => {
             setMessage({ text, type });
