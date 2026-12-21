@@ -11,6 +11,8 @@ import { useRewriteStudio } from '@/hooks/useRewriteStudio';
 import { RewriteStudioPanel } from '@/components/RewriteStudio/RewriteStudioPanel';
 import { useGuidedDraft } from '@/hooks/useGuidedDraft';
 import { GuidedDraftPanel } from '@/components/GuidedDraft/GuidedDraftPanel';
+import { useAiChat } from '@/hooks/useAiChat';
+import { AiChatPanel } from '@/components/AiChat/AiChatPanel';
 import { SettingsModal } from '@/components/SettingsModal';
 import { BijoyConverterModal } from '@/components/BijoyConverterModal';
 import { NoticeBanner } from '@/components/NoticeBanner';
@@ -22,10 +24,6 @@ import { STYLE_OPTIONS } from '@/prompts/style';
 import { DOC_TYPE_CONFIG, getDocTypeLabel } from '@/prompts/core';
 import { focusInWord } from '@/utils/word';
 import {
-  TabList,
-  Tab,
-  SelectTabEvent,
-  SelectTabData,
   Card,
   Button,
   Text,
@@ -41,6 +39,7 @@ import {
 import {
   Search16Regular,
   Sparkle16Regular,
+  DocumentText16Regular,
   PlayRegular,
   StopRegular,
   Dismiss16Regular,
@@ -190,10 +189,24 @@ function App() {
     }
   };
 
-  // Phase 4: Tabs & Rewrite
-  const [currentTab, setCurrentTab] = useState<'checks' | 'rewrite' | 'draft'>('checks');
+  // Phase 4: Tabs, Rewrite, Draft & AI Chat
+  type AppTab = 'checks' | 'rewrite' | 'draft' | 'chat';
+  const [currentTab, setCurrentTab] = useState<AppTab>('checks');
+  const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
+  const lastScrollTopRef = useRef(0);
   const rewrite = useRewriteStudio(apiKey, selectedModel);
   const guided = useGuidedDraft(apiKey, selectedModel, privacyMode);
+  const aiChat = useAiChat({
+    apiKey,
+    selectedModel,
+    isPro,
+    onRequirePro: () => setActiveModal('licenseRedeem'),
+    onRequireApiKey: () => setActiveModal('settings'),
+    onShowMessage: (text, type) => {
+      setMessage({ text, type });
+      setTimeout(() => clearMessage(), 5000);
+    },
+  });
 
   // Phase UI-3.2: Controlled Accordion State
   const [openItems, setOpenItems] = useState<string[]>([]);
@@ -267,13 +280,35 @@ function App() {
     }
   };
 
-  const onTabSelect = (_e: SelectTabEvent, data: SelectTabData) => {
-    const val = data.value as 'checks' | 'rewrite' | 'draft';
+  const selectAppTab = (val: AppTab) => {
     if ((val === 'rewrite' || val === 'draft') && !isPro) {
       setActiveModal('licenseRedeem');
       return;
     }
     setCurrentTab(val);
+    if (val === 'chat' && aiChat.messages.length > 0) {
+      setIsHeaderCollapsed(true);
+    } else if (val !== 'chat') {
+      setIsHeaderCollapsed(false);
+      lastScrollTopRef.current = 0;
+    }
+  };
+
+  useEffect(() => {
+    if (currentTab === 'chat' && aiChat.messages.length === 1) {
+      setIsHeaderCollapsed(true);
+    }
+  }, [currentTab, aiChat.messages.length]);
+
+  const handlePaneScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const st = e.currentTarget.scrollTop;
+    const prev = lastScrollTopRef.current;
+    if (st > 36 && st > prev + 6) {
+      setIsHeaderCollapsed(true);
+    } else if (st < 14 || st < prev - 10) {
+      setIsHeaderCollapsed(false);
+    }
+    lastScrollTopRef.current = st;
   };
 
 
@@ -301,19 +336,19 @@ function App() {
   // 3. Authenticated State (Show Main App)
   return (
     <div className="app-container">
-      {/* Header */}
-      <div className="header-section">
+      {/* Header (Auto-hides smoothly on scroll / active chat) */}
+      <div className={`header-section ${isHeaderCollapsed ? 'collapsed' : ''}`}>
         <div className="header-top">
           <button className="menu-btn header-menu-btn" onClick={() => setActiveModal('mainMenu')} aria-label="প্রধান মেনু">
             ☰
           </button>
 
           <div className="app-title">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-              <img src="/assets/icon-64.png" alt="ভাষা মিত্র লোগো" width={22} height={22} />
-              <h1 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>ভাষা মিত্র</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', justifyContent: 'center' }}>
+              <img src="/assets/icon-64.png" alt="ভাষা মিত্র লোগো" width={20} height={20} />
+              <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>ভাষা মিত্র</h1>
             </div>
-            <p>বাংলা বানান পরীক্ষক</p>
+            <p>বাংলা বানান পরীক্ষক ও AI সহকারী</p>
           </div>
 
           {/* User Avatar / Logout */}
@@ -329,30 +364,59 @@ function App() {
         </div>
       </div>
 
-      <div className="sticky-top glass-panel">
-        {/* Tab Switcher */}
-        <Card className="tabsCard">
-          <TabList
-            selectedValue={currentTab}
-            onTabSelect={onTabSelect}
-            size="small"
-            appearance="subtle"
+      {/* Compact Restore Bar when Header is Auto-Hidden */}
+      {isHeaderCollapsed && (
+        <div className="collapsed-header-strip">
+          <button
+            type="button"
+            className="collapsed-pill-btn"
+            onClick={() => setActiveModal('mainMenu')}
+            aria-label="প্রধান মেনু"
           >
-            <Tab id="checks" value="checks" icon={<Search16Regular />}>
-              পরীক্ষা
-            </Tab>
-            <Tab id="rewrite" value="rewrite" icon={<Sparkle16Regular />}>
-              রিরাইট
-            </Tab>
-            <Tab id="draft" value="draft" icon={<Sparkle16Regular />}>
-              লিখে দিন
-            </Tab>
-          </TabList>
-        </Card>
+            ☰ মেনু
+          </button>
+          <button
+            type="button"
+            className="collapsed-pill-btn center"
+            onClick={() => setIsHeaderCollapsed(false)}
+            title="হেডার দেখান"
+          >
+            ভাষা মিত্র ▾
+          </button>
+        </div>
+      )}
 
-        {/* Action Bar (Unified Sticky Row) */}
-        <div className="sticky-action-bar glass-panel">
-          {currentTab === 'checks' ? (
+      <div className="sticky-top glass-panel">
+        {/* 4-Column Compact Pill Tab Bar */}
+        <div className="bm-pill-tabs" role="tablist" aria-label="প্রধান ট্যাবসমূহ">
+          {[
+            { id: 'checks' as AppTab, label: 'পরীক্ষা', icon: <Search16Regular />, proOnly: false },
+            { id: 'rewrite' as AppTab, label: 'রিরাইট', icon: <Sparkle16Regular />, proOnly: true },
+            { id: 'draft' as AppTab, label: 'লিখে দিন', icon: <DocumentText16Regular />, proOnly: true },
+            { id: 'chat' as AppTab, label: 'এআই চ্যাট', icon: <Chat16Regular />, proOnly: true },
+          ].map((tab) => {
+            const active = currentTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`bm-pill-tab ${active ? 'active' : ''}`}
+                onClick={() => selectAppTab(tab.id)}
+              >
+                <span className="bm-pill-icon">{tab.icon}</span>
+                <span className="bm-pill-label">{tab.label}</span>
+                {tab.proOnly && !isPro && <span className="bm-pro-dot">PRO</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Action Bar (Only rendered when needed so Draft & Chat save full height) */}
+        {(currentTab === 'checks' || currentTab === 'rewrite') && (
+          <div className="sticky-action-bar glass-panel">
+            {currentTab === 'checks' ? (
             <div className="action-row">
               {!isLoading ? (
                 <Button
@@ -420,8 +484,9 @@ function App() {
                 </div>
               )}
             </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
+        )}
       </div>
 
       {/* Selection Tags (Only show in Checks tab) */}
@@ -457,7 +522,11 @@ function App() {
       }
 
       {/* Content Area */}
-      <div className="content-area">
+      <div
+        className={`content-area ${currentTab === 'chat' ? 'chat-mode' : ''}`}
+        onScroll={currentTab === 'chat' ? undefined : handlePaneScroll}
+      >
+        <div key={currentTab} className={`tab-panel-slide ${currentTab === 'chat' ? 'chat-fill' : ''}`}>
         {currentTab === 'checks' ? (
           <>
             <div style={{ marginBottom: '16px' }}>
@@ -886,15 +955,42 @@ function App() {
             onInsertBelow={rewrite.applyInsertBelow}
             onCopy={rewrite.copyToClipboard}
           />
-        ) : (
+        ) : currentTab === 'draft' ? (
           <GuidedDraftPanel {...guided} />
+        ) : (
+          <AiChatPanel
+            isPro={isPro}
+            hasApiKey={Boolean(apiKey)}
+            onRequirePro={() => setActiveModal('licenseRedeem')}
+            onOpenSettings={() => setActiveModal('settings')}
+            messages={aiChat.messages}
+            inputValue={aiChat.inputValue}
+            setInputValue={aiChat.setInputValue}
+            isSending={aiChat.isSending}
+            autoWriteToWord={aiChat.autoWriteToWord}
+            setAutoWriteToWord={aiChat.setAutoWriteToWord}
+            includeSelection={aiChat.includeSelection}
+            onToggleSelection={aiChat.toggleIncludeSelection}
+            onRefreshSelection={aiChat.attachWordSelection}
+            attachedSelectionText={aiChat.attachedSelectionText}
+            rollingSummary={aiChat.rollingSummary}
+            showLongChatBanner={aiChat.showLongChatBanner}
+            onSendMessage={aiChat.sendMessage}
+            onStopGeneration={aiChat.stopGeneration}
+            onInsertDraft={(msgId, mode) => aiChat.insertDraftToWord(msgId, mode)}
+            onCopyDraft={aiChat.copyDraft}
+            onResetChat={aiChat.resetChat}
+          />
         )}
+        </div>
       </div>
 
-      {/* Footer */}
-      <div className="footer">
-        <p>Developed by: হিমাদ্রি বিশ্বাস</p>
-      </div>
+      {/* Footer (Hidden during Chat so composer fits cleanly at bottom) */}
+      {currentTab !== 'chat' && (
+        <div className="footer">
+          <p>Developed by: হিমাদ্রি বিশ্বাস</p>
+        </div>
+      )}
 
       {/* ============ MODALS ============ */}
 
