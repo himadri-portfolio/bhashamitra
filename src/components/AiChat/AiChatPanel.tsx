@@ -75,10 +75,18 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({
   onResetChat,
 }) => {
   const listEndRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, isSending]);
+
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 44), 120)}px`;
+  }, [inputValue]);
 
   if (!isPro) {
     return (
@@ -317,6 +325,7 @@ export const AiChatPanel: React.FC<AiChatPanelProps> = ({
       {/* Bottom Sticky Input */}
       <div className="ai-chat-composer">
         <textarea
+          ref={composerRef}
           rows={2}
           value={inputValue}
           disabled={!hasApiKey || isSending}

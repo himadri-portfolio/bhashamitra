@@ -1285,10 +1285,10 @@ function App() {
                 <div style={{ marginBottom: '20px' }}>
                   <Text size={300} weight="semibold">প্রো ভার্সনের সুবিধাসমূহ:</Text>
                   <ul style={{ textAlign: 'left', fontSize: '13px', marginTop: '10px', color: '#444' }}>
-                    <li>✅ বিরামচিহ্ন ও সাধু/চলিত মিশ্রণ পরীক্ষা</li>
-                    <li>✅ শ্রুতিমধুরতা ও টোন রূপান্তর</li>
-                    <li>✅ রিরাইট স্টুডিও (পুরো প্যারাগ্রাফ রিরাইট)</li>
-                    <li>✅ গাইডেড ড্রাফট (পত্র ও দরখাস্ত টেমপ্লেট)</li>
+                    <li>✅ এআই চ্যাট সহকারী (ডকুমেন্ট পড়ে লেখা ও সরাসরি Word-এ ইনসার্ট)</li>
+                    <li>✅ সম্পূর্ণ Word ফাইল (ফরম্যাটিং-সহ) বিজয় ↔ ইউনিকোড কনভার্টার</li>
+                    <li>✅ বিরামচিহ্ন, সাধু/চলিত মিশ্রণ, শ্রুতিমধুরতা ও কনটেন্ট বিশ্লেষণ</li>
+                    <li>✅ রিরাইট স্টুডিও (পুরো প্যারাগ্রাফ রিরাইট) ও ১১৫+ গাইডেড ড্রাফট</li>
                   </ul>
                 </div>
 
@@ -1314,7 +1314,7 @@ function App() {
                 </Button>
 
                 <p style={{ fontSize: '11px', marginTop: '15px', color: '#666' }}>
-                  কী নেই? <a href="https://bhashamitra.top/buy.html" target="_blank" style={{ color: tokens.colorBrandForeground1 }}>এখান থেকে সংগ্রহ করুন</a>
+                  কী নেই? <a href="https://bhashamitra.top/buy" target="_blank" style={{ color: tokens.colorBrandForeground1 }}>এখান থেকে সংগ্রহ করুন</a>
                 </p>
               </div>
             </div>

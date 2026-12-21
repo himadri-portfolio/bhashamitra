@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getSelectionText,
   insertHtmlAtCursor,
   insertHtmlBelowSelection,
 } from '@/utils/word';
+import { officeStorage } from '@/utils/officeStorage';
 import { ChatMessage, PinnedContext } from '@/features/aiChat/types';
 import {
   LONG_CHAT_SUGGESTION_TURNS,
@@ -24,6 +25,9 @@ export interface UseAiChatParams {
   onShowMessage: (text: string, type: 'success' | 'error') => void;
 }
 
+const CHAT_STORAGE_KEY = 'bm_ai_chat_session';
+const MAX_STORED_MESSAGES = 30;
+
 export function useAiChat({
   apiKey,
   selectedModel,
@@ -43,6 +47,54 @@ export function useAiChat({
   const [summarizedUpTo, setSummarizedUpTo] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
+  const hydratedRef = useRef(false);
+
+  // Restore last AI chat session from officeStorage on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await officeStorage.getItem(CHAT_STORAGE_KEY);
+        if (cancelled || !raw) {
+          hydratedRef.current = true;
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.messages)) {
+          setMessages(parsed.messages);
+          if (typeof parsed.pinnedGoal === 'string') setPinnedGoal(parsed.pinnedGoal);
+          if (typeof parsed.rollingSummary === 'string') setRollingSummary(parsed.rollingSummary);
+          if (typeof parsed.summarizedUpTo === 'number') setSummarizedUpTo(parsed.summarizedUpTo);
+          if (typeof parsed.autoWriteToWord === 'boolean') setAutoWriteToWord(parsed.autoWriteToWord);
+        }
+      } catch {
+        // Ignore corrupted cache
+      } finally {
+        hydratedRef.current = true;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist AI chat session automatically
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (messages.length === 0) {
+      officeStorage.removeItem(CHAT_STORAGE_KEY).catch(() => {});
+      return;
+    }
+    const payload = {
+      messages: messages.slice(-MAX_STORED_MESSAGES),
+      pinnedGoal,
+      rollingSummary,
+      summarizedUpTo,
+      autoWriteToWord,
+      updatedAt: Date.now(),
+    };
+    officeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(payload)).catch(() => {});
+  }, [messages, pinnedGoal, rollingSummary, summarizedUpTo, autoWriteToWord]);
 
   const attachWordSelection = useCallback(async (): Promise<string> => {
     try {
